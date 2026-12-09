@@ -1,6 +1,6 @@
 import {TransformWrapper, TransformComponent} from "react-zoom-pan-pinch";
 import {useTranslation} from "react-i18next";
-import {useMemo} from "react";
+import {useMemo, type ReactNode} from "react";
 import {ZoomIn, ZoomOut, Crosshair, ChevronLeft, ChevronRight, RotateCcw} from "lucide-react";
 import {RenderGuard} from "@/shared/components/RenderGuard.tsx";
 import {Button} from "@/shared/components/ui/button.tsx";
@@ -11,17 +11,17 @@ import {useStepBuild} from "@/features/proof-tree/hooks/useStepBuild.ts";
 import {ExportLatexButtons} from "@/features/proof-tree/components/ExportLatexButtons.tsx";
 import type {TexTree} from "@vladyslav005/tt-core";
 import type {SourcePosition} from "@vladyslav005/tt-core";
+import type {NodeMode} from "@/features/proof-tree/inference/walkthrough.ts";
 
-// Drives the same bottom-center step bar as the derivation-build "step by step" mode, but from
-// externally-owned state (an inference trace) instead of useStepBuild's internal reveal order.
-export interface InferenceStepControl {
+// The inference walkthrough's step bar, driven by state owned outside the canvas.
+export interface WalkControl {
   index: number;
   total: number;
-  canGoPrev: boolean;
-  canGoNext: boolean;
   onPrev: () => void;
   onNext: () => void;
-  caption?: string;
+  onReset: () => void;
+  caption?: ReactNode;
+  modeOf: (node: TexTree) => NodeMode | undefined;
 }
 
 interface ProofTreeCanvasProps {
@@ -30,7 +30,7 @@ interface ProofTreeCanvasProps {
   stepByStep?: boolean;
   exportFilename?: string;
   onNodeHover?: (pos: SourcePosition | null) => void;
-  inferenceStepControl?: InferenceStepControl;
+  walkControl?: WalkControl;
   highlightedNodeIds?: ReadonlySet<string>;
 }
 
@@ -48,7 +48,7 @@ export function ProofTreeCanvas(props: ProofTreeCanvasProps) {
 }
 
 // The pan/zoom viewport shared by every read-only proof tree tab (type-theory, logic, ...).
-function ProofTreeCanvasView({texTree, treeKey, stepByStep = false, exportFilename = "proof-tree.tex", onNodeHover, inferenceStepControl, highlightedNodeIds}: ProofTreeCanvasProps) {
+function ProofTreeCanvasView({texTree, treeKey, stepByStep = false, exportFilename = "proof-tree.tex", onNodeHover, walkControl, highlightedNodeIds}: ProofTreeCanvasProps) {
   const {t} = useTranslation();
   const {isRevealed, step, total, canGoNext, canGoPrev, goNext, goPrev, reset} =
     useStepBuild(texTree, treeKey, stepByStep);
@@ -98,7 +98,7 @@ function ProofTreeCanvasView({texTree, treeKey, stepByStep = false, exportFilena
               </Button>
             </div>
 
-            {stepByStep && !inferenceStepControl && (
+            {stepByStep && !walkControl && (
               <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 rounded-lg bg-secondary/95 px-3 py-2 shadow-lg backdrop-blur">
                 <Button
                   size="icon"
@@ -136,37 +136,47 @@ function ProofTreeCanvasView({texTree, treeKey, stepByStep = false, exportFilena
               </div>
             )}
 
-            {inferenceStepControl && (
+            {walkControl && (
               <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-1 rounded-lg bg-secondary/95 px-3 py-2 shadow-lg backdrop-blur max-w-[90%]">
                 <div className="flex items-center gap-2">
                   <Button
                     size="icon"
                     variant="ghost"
-                    onClick={inferenceStepControl.onPrev}
-                    disabled={!inferenceStepControl.canGoPrev}
+                    onClick={walkControl.onPrev}
+                    disabled={walkControl.index === 0}
                     className="h-8 w-8"
                     title={t("proofTreeCanvas.prevStep")}
                   >
                     <ChevronLeft className="h-4 w-4"/>
                   </Button>
                   <span className="text-sm text-muted-foreground tabular-nums whitespace-nowrap px-1">
-                    {t("proofTreeCanvas.stepCount", {step: inferenceStepControl.index + 1, total: inferenceStepControl.total})}
+                    {t("proofTreeCanvas.stepCount", {step: walkControl.index + 1, total: walkControl.total})}
                   </span>
                   <Button
                     size="icon"
                     variant="ghost"
-                    onClick={inferenceStepControl.onNext}
-                    disabled={!inferenceStepControl.canGoNext}
+                    onClick={walkControl.onNext}
+                    disabled={walkControl.index >= walkControl.total - 1}
                     className="h-8 w-8"
                     title={t("proofTreeCanvas.nextStep")}
                   >
                     <ChevronRight className="h-4 w-4"/>
                   </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={walkControl.onReset}
+                    disabled={walkControl.index === 0}
+                    className="h-8 w-8"
+                    title={t("proofTreeCanvas.restart")}
+                  >
+                    <RotateCcw className="h-4 w-4"/>
+                  </Button>
                 </div>
-                {inferenceStepControl.caption && (
-                  <span className="text-xs font-mono text-muted-foreground text-center truncate max-w-full">
-                    {inferenceStepControl.caption}
-                  </span>
+                {walkControl.caption && (
+                  <div className="text-xs text-muted-foreground text-center max-w-full">
+                    {walkControl.caption}
+                  </div>
                 )}
               </div>
             )}
@@ -177,7 +187,7 @@ function ProofTreeCanvasView({texTree, treeKey, stepByStep = false, exportFilena
               wrapperStyle={{width: '100%', height: '100%', overflow: 'hidden'}}
             >
               <div className="flex items-center justify-center p-6">
-                <StepBuildProvider value={{enabled: stepByStep && !inferenceStepControl, isRevealed}}>
+                <StepBuildProvider value={{enabled: stepByStep && !walkControl, isRevealed, modeOf: walkControl?.modeOf}}>
                   <ProofTreeComponentUsingCss node={texTree} onNodeHover={onNodeHover} highlightedNodeIds={highlightedNodeIds}/>
                 </StepBuildProvider>
               </div>

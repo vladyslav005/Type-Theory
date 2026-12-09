@@ -60,22 +60,36 @@ export interface InferProofTree extends ProofTree {
   constraints: Constraint[];
 }
 
-// One step of solving a program's constraint set — the part of Hindley-Milner inference that's
-// normally invisible: check() generates constraints while walking the AST, then solves and
-// substitutes them all before ever returning a proof, so the UI only ever saw the final answer.
-export interface InferenceStep {
-  constraint: Constraint;
-  substitutionBefore: Record<string, Type>;
-  substitutionAfter: Record<string, Type>;
-  // Keys in `substitutionAfter` but not `substitutionBefore` — a constraint over a compound type
-  // (e.g. two TyArrows) can bind more than one metavariable in a single step.
-  newBindings: {name: string; type: Type}[];
-  // Set instead of the two fields above on the last step of a trace whose unification failed —
-  // shows exactly where/why the process stopped, rather than silently dropping the failed step.
-  error?: string;
-  // Proof-tree node ids whose resolved `.type` changed vs. the previous step's snapshot — lets
-  // the UI emphasize exactly the type(s) that just resolved, not just narrate it in text.
-  affectedNodeIds: string[];
+// The textbook unify(C), one iteration per row: the constraint set C, then the operation applied to its first equation.
+export type UnifyOperation =
+  | {kind: "remove"; equation: Constraint}
+  | {kind: "eliminate"; equation: Constraint; variable: string; type: Type}
+  | {kind: "decompose"; equation: Constraint; parts: Constraint[]}
+  | {kind: "fail"; equation: Constraint; reason: "clash" | "occurs"}
+  | {kind: "done"};
+
+export interface UnificationRow {
+  constraints: Constraint[];
+  operation: UnifyOperation;
+}
+
+export type UnificationScope =
+  | {kind: "program"}
+  | {kind: "let"; name: string; nodeId?: string; generalized: boolean}
+  | {kind: "global"; name: string};
+
+// One unify(C) run: the whole program's constraints, or a let/global value solved on its own first.
+export interface UnificationRun {
+  scope: UnificationScope;
+  rows: UnificationRow[];
+  // σ_mgu as a flat substitution, in the order its bindings were found.
+  sigma: {variable: string; type: Type}[];
+  success: boolean;
+  // Rows were cut off at the cap; the run is shown incomplete.
+  truncated?: boolean;
+  inferredType: Type;
+  resultType?: Type;
+  scheme?: TypeScheme;
 }
 
 export enum Rule {

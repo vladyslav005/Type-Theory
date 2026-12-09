@@ -369,15 +369,15 @@ export const TYPE_RULE_GROUPS: RuleGroup[] = [
       },
       {
         id: "CT-AbsInf",
-        premisesTex: ["\\Gamma, x{:}X \\vdash t : T_2 \\mid C"],
-        conclusionTex: "\\Gamma \\vdash \\lambda x.\\, t : X \\to T_2 \\mid C",
-        description: "Unannotated lambda — X is a fresh type variable for unification to pin down.",
+        premisesTex: ["\\Gamma, x{:}\\alpha \\vdash t : T_2 \\mid C"],
+        conclusionTex: "\\Gamma \\vdash \\lambda x.\\, t : \\alpha \\to T_2 \\mid C",
+        description: "Unannotated lambda — α is a fresh type variable for unification to pin down.",
       },
       {
         id: "CT-App",
         premisesTex: ["\\Gamma \\vdash t_1 : T_1 \\mid C_1", "\\Gamma \\vdash t_2 : T_2 \\mid C_2"],
-        conclusionTex: "\\Gamma \\vdash t_1\\ t_2 : X \\mid C = C_1 \\cup C_2 \\cup \\{T_1 = T_2 \\to X\\}",
-        description: "Fresh X for the result, plus the constraint that the function's type is T_2 → X.",
+        conclusionTex: "\\Gamma \\vdash t_1\\ t_2 : \\alpha \\mid C = C_1 \\cup C_2 \\cup \\{T_1 = T_2 \\to \\alpha\\}",
+        description: "Fresh α for the result, plus the constraint that the function's type is T_2 → α.",
         wide: true,
       },
       {
@@ -391,7 +391,7 @@ export const TYPE_RULE_GROUPS: RuleGroup[] = [
         id: "CT-Let",
         premisesTex: ["\\Gamma \\vdash t_1 : T_1 \\mid C_1", "\\mathit{generalize}(C_1, \\Gamma, x{:}T_1) \\vdash t_2 : T_2 \\mid C_2"],
         conclusionTex: "\\Gamma \\vdash \\text{let}\\ x = t_1\\ \\text{in}\\ t_2 : T_2 \\mid C = C_1 \\cup C_2",
-        description: "generalize solves C₁ (U₁ = σ_mgu T₁), applies σ to Γ and binds x : ∀X₁…Xₙ. U₁ for the type variables free in U₁ but not in Γ. In the proof trees the app writes it as its own step between the two premises: generalize(C₁, Γ, x : T₁) = x : S.",
+        description: "generalize solves C₁ (U₁ = σ_mgu T₁), applies σ to Γ and binds x : ∀α₁…αₙ. U₁ for the type variables free in U₁ but not in Γ. In the proof trees the app writes it as its own step between the two premises: generalize(C₁, Γ, x : T₁) = x : S.",
         wide: true,
       },
       {

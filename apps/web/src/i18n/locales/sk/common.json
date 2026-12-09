@@ -669,23 +669,48 @@
     "logicUnavailableNonStlc": "Tento výraz používa pravidlá mimo čistého STLC, preto nemá jednoznačné Curry–Howardovo čítanie",
     "stepByStep": "Krok za krokom",
     "highlightInEditor": "Zvýrazniť v editore",
-    "showInferenceSteps": "Kroky riešenia",
-    "showInferenceStepsTooltip": "Odvodenie je zobrazené pred vyriešením obmedzení. Zapnite, aby ste videli ich riešenie krok za krokom.",
-    "showConstraintList": "Zobraziť zoznam obmedzení",
-    "constraintListHeader": "Obmedzenia",
     "resizePanel": "Ťahaním zmeníte veľkosť",
-    "clickToApplyStep": "Kliknutím prejdete na stav hneď po vyriešení tohto obmedzenia",
-    "clickToUndoStep": "Ďalším kliknutím sa vrátite pred toto obmedzenie",
-    "inferenceInitial": "Počiatočný stav — zatiaľ nič nevyriešené",
-    "justSolvedConstraint": "Práve vyriešené",
-    "noNewBindings": "Žiadne nové väzby — už v súlade s tým, čo je známe",
     "empty": "Napíšte platný výraz na vygenerovanie stromu dôkazu.",
     "emptyUntyped": "Zostavte term, aby ste videli jeho syntaktické odvodenie — dôkaz, že patrí do netypovaného lambda kalkulu.",
     "logicEmpty": "Tento dôkaz používa pravidlá mimo čistého STLC, preto nemá jednoznačné Curry–Howardovo čítanie.",
     "emptyNbl": "Zostavte term, aby ste videli jeho syntaktické odvodenie — dôkaz, že patrí do NBL.",
     "tabSyntax": "Syntaktické odvodenie",
     "syntaxNoteNbl": "NBL nemá typy — tento strom dokazuje, že term patrí do jazyka (t ∈ Term).",
-    "syntaxNoteUntyped": "Netypovaný λ-kalkul nemá typy — tento strom dokazuje, že term patrí do jazyka (M ∈ Λ)."
+    "syntaxNoteUntyped": "Netypovaný λ-kalkul nemá typy — tento strom dokazuje, že term patrí do jazyka (M ∈ Λ).",
+    "walk": {
+      "toggle": "Kroky odvodenia typu",
+      "toggleTooltip": "Prejde odvodenie typu tak ako na papieri: nakreslí strom odvodenia, doplní doň typy a množiny obmedzení, unifikuje obmedzenia a z výsledku odčíta najvšeobecnejší typ.",
+      "phase": {
+        "tree": "Generovanie obmedzení",
+        "unify": "Unifikácia",
+        "result": "Najvšeobecnejší typ"
+      },
+      "caption": {
+        "skeleton": "Strom odvodenia: {{rule}} (zatiaľ len Γ ⊢ t)",
+        "annotate": "{{rule}}: typ a množina obmedzení —"
+      },
+      "col": {
+        "constraints": "Množina obmedzení C",
+        "operation": "Nasledujúca operácia"
+      },
+      "op": {
+        "remove": "Odstránenie",
+        "eliminate": "Eliminácia",
+        "decompose": "Rozklad",
+        "failClash": "Zlyhanie — rôzne typové konštruktory:",
+        "failOccurs": "Zlyhanie — kontrola výskytu:",
+        "done": "C = ∅ — koniec"
+      },
+      "run": {
+        "program": "Celý term: unify(C)",
+        "let": "let {{name}}: unify(C₁) pred generalizáciou",
+        "global": "Definícia {{name}}: unify(C)"
+      },
+      "generalize": "Generalizácia:",
+      "mostGeneralType": "Najvšeobecnejší typ",
+      "failed": "Unifikácia zlyhala — term nemá typ.",
+      "truncated": "Príliš veľa iterácií — výpis je tu skrátený."
+    }
   },
   "proofTreeCanvas": {
     "zoomIn": "Priblížiť",
@@ -1103,7 +1128,7 @@
     "addConstraints": "Pridať množinu obmedzení C k tomuto súdu",
     "constraintsPlaceholder": "Píšte C₁, C₂ … pre množinu predpokladu, alebo definujte C_n v poli Definície (definícia má prednosť).",
     "definitions": "Definície",
-    "definitionsHint": "Množinu pomenujte raz a použite opakovane: jedna definícia na riadok, napr. Γ_1 = {x : 'A} alebo C_1 = {…}. Potom píšte Γ_1 alebo C_1 do ľubovoľného poľa. Samotné Γ funguje tiež, ale až po definovaní (Γ = {…}); nedefinované Γ je chyba. Množiny môžete skladať: Γ_1 ∪ {y : 'B}, Γ_1, y : 'B (pridá väzbu), Γ_1 − {x} (odoberie ju), ∅ je prázdna množina.",
+    "definitionsHint": "Množinu pomenujte raz a použite opakovane: jedna definícia na riadok, napr. Γ_1 = {x : α} alebo C_1 = {…}. Potom píšte Γ_1 alebo C_1 do ľubovoľného poľa. Samotné Γ funguje tiež, ale až po definovaní (Γ = {…}); nedefinované Γ je chyba. Množiny môžete skladať: Γ_1 ∪ {y : β}, Γ_1, y : β (pridá väzbu), Γ_1 − {x} (odoberie ju), ∅ je prázdna množina.",
     "definitionsHintNoConstraints": "Kontext pomenujte raz a použite opakovane: jedna definícia na riadok, napr. Γ_1 = {x : A}. Potom píšte Γ_1 do ľubovoľného poľa. Samotné Γ funguje tiež, ale až po definovaní (Γ = {…}); nedefinované Γ je chyba. Kontexty môžete skladať: Γ_1 ∪ {y : B}, Γ_1, y : B (pridá väzbu), Γ_1 − {x} (odoberie ju), ∅ je prázdny kontext.",
     "definitionAllUsesWrong": "Riadok {{line}}: každé pole, ktoré používa {{name}}, je označené ako chybné — pravdepodobne je chybná samotná definícia.",
     "definitionError": "Riadok {{line}}: {{message}}",
@@ -1137,7 +1162,7 @@
         },
         "definitions": {
           "title": "Pomenujte kontexty raz",
-          "body": "Do poľa Definitions napíšte `Γ_1 = {x : 'A}` a potom používajte `Γ_1` v ľubovoľnom poli. Funguje aj pre `C_1`."
+          "body": "Do poľa Definitions napíšte `Γ_1 = {x : α}` a potom používajte `Γ_1` v ľubovoľnom poli. Funguje aj pre `C_1`."
         },
         "constraints": {
           "title": "Množiny obmedzení",
@@ -1895,16 +1920,16 @@
           "body": "Otvorte kartu **$t(proofTree.tabAutomatic)**: f dostalo typ Nat → Nat."
         },
         "inferenceSteps": {
-          "title": "Sledujte riešenie",
-          "body": "Zapnite **$t(proofTree.showInferenceSteps)**. Strom teraz ukazuje typové premenné (X₁, X₂, …), ktoré kontrola zaviedla, ešte pred vyriešením."
+          "title": "Kroky odvodenia typu",
+          "body": "Zapnite **$t(proofTree.walk.toggle)**. Najprv sa nakreslí strom odvodenia len s termami, potom sa zdola nahor doplnia typy a množiny obmedzení (Γ ⊢ t : S | C)."
         },
         "stepping": {
-          "title": "Jedno obmedzenie za druhým",
-          "body": "Ovládaním krokov na strome riešte obmedzenia jedno po druhom. Po každom kroku sa typové premenné, ktoré určí, v strome nahradia — až kým nie sú známe všetky typy."
+          "title": "Krok za krokom",
+          "body": "Ovládajte kroky na strome. Po strome sa otvorí tabuľka unifikácie: v každej iterácii sa jedna rovnosť z C odstráni, eliminuje ([α ↦ T]) alebo rozloží — až kým C nie je prázdna."
         },
-        "constraints": {
-          "title": "Zoznam obmedzení",
-          "body": "Zapnite **$t(proofTree.showConstraintList)** a uvidíte každú rovnicu, ktorú kontrola zozbierala. Kliknutím na ňu skočíte na moment, keď sa vyrieši."
+        "phases": {
+          "title": "Tri fázy",
+          "body": "Skočte priamo na **$t(proofTree.walk.phase.tree)**, **$t(proofTree.walk.phase.unify)** alebo **$t(proofTree.walk.phase.result)**. Posledná aplikuje σ_mgu na odvodený typ."
         },
         "finish": {
           "title": "To je typová inferencia",

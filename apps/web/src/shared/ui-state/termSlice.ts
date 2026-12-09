@@ -1,7 +1,7 @@
 // src/store/counterSlice.ts
 import {createSlice} from "@reduxjs/toolkit";
 import type {Program, SourcePosition, Type} from "@vladyslav005/tt-core";
-import type {InferenceStep, ProofTree, Rule} from "@vladyslav005/tt-core";
+import type {ProofTree, Rule, UnificationRun} from "@vladyslav005/tt-core";
 import {EvaluationStrategy, type EvaluationResult} from "@vladyslav005/tt-core";
 import {DEFAULT_TYPE_THEORY_CONFIG, type StlcFeatureConfig, type StlcFeatureId, type TypeTheoryConfig, type TypeTheoryId} from "@vladyslav005/tt-core";
 import {
@@ -59,10 +59,9 @@ export interface TermState {
   ast: Program | undefined;
   proof: ProofTree | undefined;
   typeAliases: Record<string, Type>;
-  inferenceSteps: InferenceStep[];
-  // Index-aligned with inferenceSteps — the whole-program proof tree as it looked once that
-  // step's substitution was applied, so the tree view can show metavariables resolving live.
-  inferenceProofSnapshots: ProofTree[];
+  unificationRuns: UnificationRun[];
+  // Under inference: the derivation as constraint generation produced it, before unify(C).
+  rawProof: ProofTree | undefined;
   evaluation: EvaluationResult | undefined;
   // Definitions the user picked to run as one step in the automatic stepper (session only).
   blackBoxes: string[];
@@ -112,8 +111,8 @@ export const initialTermState: TermState = {
   ast: undefined,
   proof: undefined,
   typeAliases: {},
-  inferenceSteps: [],
-  inferenceProofSnapshots: [],
+  unificationRuns: [],
+  rawProof: undefined,
   evaluation: undefined,
   blackBoxes: [],
   evaluating: false,
@@ -231,12 +230,9 @@ const counterSlice = createSlice({
       state.typeAliases = action.payload;
     },
 
-    setInferenceSteps: (state, action: { payload: InferenceStep[] }) => {
-      state.inferenceSteps = action.payload;
-    },
-
-    setInferenceProofSnapshots: (state, action: { payload: ProofTree[] }) => {
-      state.inferenceProofSnapshots = action.payload;
+    setInference: (state, action: { payload: {runs: UnificationRun[]; rawProof: ProofTree | undefined} }) => {
+      state.unificationRuns = action.payload.runs;
+      state.rawProof = action.payload.rawProof;
     },
 
     setAst: (state, action: { payload: Program | undefined }) => {
@@ -308,9 +304,7 @@ const counterSlice = createSlice({
       const mode: BuildModeKind = action.payload ?? "semi";
       // with inference on the key is the tree before its constraints are solved
       const usesInference = state.enabledTheories.letPolymorphism || state.enabledTheories.typeInference;
-      const unresolved = usesInference && state.inferenceSteps.length > 0
-        ? state.inferenceProofSnapshots[0]
-        : undefined;
+      const unresolved = usesInference ? state.rawProof : undefined;
       const answerKey = unresolved ?? state.proof;
       if (mode === "manual") {
         state.buildMode = {
@@ -486,8 +480,8 @@ const counterSlice = createSlice({
       state.ast = undefined;
       state.proof = undefined;
       state.typeAliases = {};
-      state.inferenceSteps = [];
-      state.inferenceProofSnapshots = [];
+      state.unificationRuns = [];
+      state.rawProof = undefined;
       state.evaluation = undefined;
       state.buildMode = {active: false};
     }
@@ -512,8 +506,7 @@ export const {
   setRequireTermType,
   setProof,
   setTypeAliases,
-  setInferenceSteps,
-  setInferenceProofSnapshots,
+  setInference,
   setAst,
   setTheoryEnabled,
   enterBuildMode,

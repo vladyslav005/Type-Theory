@@ -21,9 +21,13 @@ export {ProofTreeVisitor} from "@/application/ProofTreeVisitor";
 export {SLTLCTypeChecker, noMainExpressionMessage, enableFeatureHint, type CheckOptions} from "@/application/typecheck/STLCTypeChecker";
 export * from "@/application/typecheck/ProofTree";
 export {TypeCheckError} from "@/application/typecheck/TypeCheckError";
+export {traceUnification} from "@/application/typecheck/unificationTrace";
 export {
   termIndexEquals,
   typeToString,
+  metaVarName,
+  metaVarTex,
+  isTypeVariableName,
   kindToString,
   termIndexToString,
   expandTypeAliases,

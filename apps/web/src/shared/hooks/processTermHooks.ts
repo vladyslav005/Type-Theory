@@ -2,7 +2,7 @@ import type {Program} from "@vladyslav005/tt-core";
 import type {ProofTree} from "@vladyslav005/tt-core";
 import {useDependencies} from "@/app/providers/di/DependencyProvider.tsx";
 import {useAppDispatch, useAppSelector, useAppStore} from "@/shared/hooks/reduxHooks.ts";
-import {clean, clearEvaluationErrors, EvaluationInfo, EvaluationRunError, EvaluationWarning, isError, OutputNote, pushProcessingError, setAst, setErrorMarkers, setBuilding, setBuiltText, setEvaluating, setEvaluation, setInferenceProofSnapshots, setInferenceSteps, setProof, setTypeAliases} from "@/shared/ui-state/termSlice.ts";
+import {clean, clearEvaluationErrors, EvaluationInfo, EvaluationRunError, EvaluationWarning, isError, OutputNote, pushProcessingError, setAst, setErrorMarkers, setBuilding, setBuiltText, setEvaluating, setEvaluation, setInference, setProof, setTypeAliases} from "@/shared/ui-state/termSlice.ts";
 import type {EvaluationResult} from "@vladyslav005/tt-core";
 import {elaborateProgram, EvaluationStrategy, Evaluator, helperCandidates, noMainExpressionMessage, ParseSyntaxError, typeToString} from "@vladyslav005/tt-core";
 import {TypeCheckError} from "@vladyslav005/tt-core";
@@ -99,8 +99,7 @@ export function useTermHooks() {
 
       dispatch(setProof({proof}));
       dispatch(setTypeAliases(typeCheckerSLTC.getTypeAliases()));
-      dispatch(setInferenceSteps(typeCheckerSLTC.getInferenceSteps()));
-      dispatch(setInferenceProofSnapshots(typeCheckerSLTC.getInferenceProofSnapshots()));
+      dispatch(setInference({runs: typeCheckerSLTC.getUnificationRuns(), rawProof: typeCheckerSLTC.getRawProof() ?? undefined}));
       reportBuild(proof, typeErrors.length === 0);
 
       return ast;

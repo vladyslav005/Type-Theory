@@ -33,7 +33,7 @@ function computeMissing(term: TermState) {
   let ast: Program | undefined = term.ast;
   let proof: ProofTree | undefined = term.proof;
   let evaluation = term.evaluation;
-  let inferenceSteps: unknown = term.inferenceSteps;
+  let unificationRuns: unknown = term.unificationRuns;
   let typeAliases: unknown = term.typeAliases;
   const errors: string[] = [];
 
@@ -43,18 +43,18 @@ function computeMissing(term: TermState) {
       const checker = new SLTLCTypeChecker();
       checker.setTheories(term.enabledTheories);
       proof = checker.check(ast, {requireTermType: term.requireTermType});
-      inferenceSteps = checker.getInferenceSteps();
+      unificationRuns = checker.getUnificationRuns();
       typeAliases = checker.getTypeAliases();
     }
     if (ast?.term && !evaluation) evaluation = new Evaluator().evaluate(ast, term.evaluationStrategy);
   } catch (e) {
     errors.push((e as Error).message);
   }
-  return {ast, proof, evaluation, inferenceSteps, typeAliases, errors};
+  return {ast, proof, evaluation, unificationRuns, typeAliases, errors};
 }
 
 export function buildBugReportAttachments(term: TermState, context: unknown): BugReportFile[] {
-  const {ast, proof, evaluation, inferenceSteps, typeAliases, errors} = computeMissing(term);
+  const {ast, proof, evaluation, unificationRuns, typeAliases, errors} = computeMissing(term);
   const practice = getEvaluationPracticeSnapshot();
   const proofBuild = term.buildMode.active ? {...term.buildMode, answerKey: undefined} : undefined;
 
@@ -62,7 +62,7 @@ export function buildBugReportAttachments(term: TermState, context: unknown): Bu
     ["context.json", stringify(context)],
     ["program.tt", term.termText],
     ["ast.json", ast && stringify(ast)],
-    ["proof-tree.json", proof && stringify({proof, typeAliases, inferenceSteps})],
+    ["proof-tree.json", proof && stringify({proof, typeAliases, unificationRuns})],
     ["evaluation.json", evaluation && stringify(evaluation)],
     ["student-work.json", (proofBuild || practice) ? stringify({proofBuild, evaluationPractice: practice}) : undefined],
     ["attach-errors.txt", errors.length ? errors.join("\n") : undefined],

@@ -1,10 +1,12 @@
-import {AntlrParserAdapter, ParseSyntaxError, astToText, elaborateBuiltins, typeToString} from "@vladyslav005/tt-core";
+import {AntlrParserAdapter, ParseSyntaxError, astToText, elaborateBuiltins, isTypeVariableName, typeToString} from "@vladyslav005/tt-core";
 import type {ParseOptions, Program, Term, Type} from "@vladyslav005/tt-core";
 
 const parser = new AntlrParserAdapter();
 
-// 'A is lexed as an identifier with this prefix and decoded back to a TyMetaVar after parsing
+// 'A and α₁ (the lexer has no subscripts) are lexed as identifiers with this prefix, decoded back to TyMetaVars after parsing
 const MV_PREFIX = "__mv_";
+const GREEK_PREFIX = `${MV_PREFIX}g`;
+const SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉";
 
 export class ManualParseError extends Error {}
 
@@ -13,27 +15,36 @@ function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-// The app prints schemes as "forall 'A. T"; also accept \forall and the shorthand ∀'A 'B. T.
+// The app prints schemes as "∀α. T"; also accept forall, \forall and the shorthand ∀α β. T.
 function normalizeQuantifiers(text: string): string {
   return text
     .replace(/\\forall(?![A-Za-z])|\bforall\b/g, "∀")
-    .replace(/∀\s*((?:'?[\p{L}_][\w']*\s+)+'?[\p{L}_][\w']*)\s*\./gu, (_match, binders: string) =>
+    .replace(/∀\s*((?:'?[\p{L}_][\w'₀-₉]*\s+)+'?[\p{L}_][\w'₀-₉]*)\s*\./gu, (_match, binders: string) =>
       binders.trim().split(/\s+/).map((binder) => `∀${binder}.`).join(" "));
 }
 
 function encodeVariables(text: string): string {
-  return text.replace(/'([A-Za-z_][A-Za-z0-9_]*)/g, `${MV_PREFIX}$1`);
+  return text
+    .replace(/([α-ω])([₀-₉]+)/g, (_match, letter: string, digits: string) =>
+      `${GREEK_PREFIX}${letter.codePointAt(0)!.toString(16)}_${[...digits].map((d) => SUBSCRIPTS.indexOf(d)).join("")}`)
+    .replace(/'([A-Za-z_][A-Za-z0-9_]*)/g, `${MV_PREFIX}$1`);
+}
+
+function decodeName(name: string): string {
+  if (!name.startsWith(GREEK_PREFIX)) return `'${name.slice(MV_PREFIX.length)}`;
+  const [hex, digits] = name.slice(GREEK_PREFIX.length).split("_");
+  return String.fromCodePoint(parseInt(hex, 16)) + [...digits].map((d) => SUBSCRIPTS[Number(d)]).join("");
 }
 
 function decodeVariables(type: Type): Type {
   return JSON.parse(JSON.stringify(type), (_key, value) => {
     if (value && typeof value === "object") {
       if (value.kind === "TyIdentifier" && typeof value.name === "string" && value.name.startsWith(MV_PREFIX)) {
-        return {kind: "TyMetaVar", id: value.id, name: `'${value.name.slice(MV_PREFIX.length)}`};
+        return {kind: "TyMetaVar", id: value.id, name: decodeName(value.name)};
       }
       if ((value.kind === "TyForall" || value.kind === "RecursiveType")
         && typeof value.typeVariable === "string" && value.typeVariable.startsWith(MV_PREFIX)) {
-        return {...value, typeVariable: `'${value.typeVariable.slice(MV_PREFIX.length)}`};
+        return {...value, typeVariable: decodeName(value.typeVariable)};
       }
     }
     return value;
@@ -49,14 +60,16 @@ export function setBareTypeVariables(on: boolean): void {
   bareVariables = on;
 }
 
+const asVariableName = (name: string) => (isTypeVariableName(name) ? name : `'${name}`);
+
 function tickBareVariables(type: Type): Type {
   return JSON.parse(JSON.stringify(type), (_key, value) => {
     if (value && typeof value === "object") {
       if (value.kind === "TyIdentifier" && typeof value.name === "string" && !BASE_TYPE_NAMES.has(value.name) && !value.name.startsWith("'")) {
-        return {kind: "TyMetaVar", id: value.id, name: `'${value.name}`};
+        return {kind: "TyMetaVar", id: value.id, name: asVariableName(value.name)};
       }
       if ((value.kind === "TyForall" || value.kind === "RecursiveType") && typeof value.typeVariable === "string" && !value.typeVariable.startsWith("'")) {
-        return {...value, typeVariable: `'${value.typeVariable}`};
+        return {...value, typeVariable: asVariableName(value.typeVariable)};
       }
     }
     return value;

@@ -176,7 +176,7 @@ export function ManualBuilder({toolbarTarget}: {toolbarTarget?: HTMLElement | nu
             value={manualDefinitions ?? ""}
             onChange={(next) => dispatch(setManualDefinitions(next))}
             markers={definitionMarkers}
-            placeholder={usesConstraints ? "Γ_1 = {x : 'A}   C_1 = {'A → 'A = Nat → 'B}" : "Γ_1 = {x : A}"}
+            placeholder={usesConstraints ? "Γ_1 = {x : α}   C_1 = {α → α = Nat → β}" : "Γ_1 = {x : A}"}
             className="w-full"
           />
         </div>

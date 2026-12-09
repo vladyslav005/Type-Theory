@@ -422,7 +422,7 @@ export class LetPolymorphismTexMapper {
 
   // ===== judgement construction ============================================
 
-  private judgements(node: InferProofTree): Pick<TexTree, "judgement" | "judgementSegments" | "registry" | "contextTooltip"> {
+  private judgements(node: InferProofTree): Pick<TexTree, "judgement" | "judgementSegments" | "skeletonSegments" | "registry" | "contextTooltip"> {
     const gammaRef = this.gammaRefFor(node);
     const constraintsRef = this.constraintsRefFor(node);
     const term = TexMapper.termToTex(node.term);
@@ -439,10 +439,13 @@ export class LetPolymorphismTexMapper {
       ? {kind: "ref", key: constraintsRef.key}
       : {kind: "tex", value: "\\emptyset"};
 
-    const judgementSegments: TexSegment[] = [
+    const skeletonSegments: TexSegment[] = [
       gammaSeg,
       {kind: "tex", value: " \\vdash "},
       ...TexMapper.termToTexSegments(node.term, this.typeAliasRegistry),
+    ];
+    const judgementSegments: TexSegment[] = [
+      ...skeletonSegments,
       {kind: "tex", value: " : "},
       typeSeg,
       {kind: "tex", value: " \\mid "},
@@ -455,6 +458,7 @@ export class LetPolymorphismTexMapper {
     return {
       judgement: `${gammaTex} \\vdash ${term} : ${type} \\mid ${constraintsTex}`,
       judgementSegments,
+      skeletonSegments,
       registry: this.registry,
       contextTooltip: gammaRef?.shadowTooltip,
     };

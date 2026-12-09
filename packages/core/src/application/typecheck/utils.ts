@@ -30,13 +30,26 @@ export function operatorClass(operator: BinaryOperator): OperatorClass {
   return "comparison";
 }
 
-// 'C' is skipped: it's reserved for constraint sets (C_1, C_2, ...) in proof-tree rendering.
-const META_VAR_ALPHABET = "ABDEFGHIJKLMNOPQRSTUVWXYZ";
+// Skipped: ε (empty context), λ and μ (syntax), ο (looks like o), σ (substitutions).
+const META_VAR_ALPHABET = "αβγδζηθικνξπρτυφχψω";
+const SUBSCRIPT_DIGITS = "₀₁₂₃₄₅₆₇₈₉";
 
 export function metaVarName(index: number): string {
   const letter = META_VAR_ALPHABET[index % META_VAR_ALPHABET.length];
   const cycle = Math.floor(index / META_VAR_ALPHABET.length);
-  return cycle === 0 ? `'${letter}` : `'${letter}_${cycle}`;
+  return cycle === 0 ? letter : letter + [...String(cycle)].map((d) => SUBSCRIPT_DIGITS[Number(d)]).join("");
+}
+
+export function isTypeVariableName(name: string): boolean {
+  return name.startsWith("'") || /^[α-ω]/.test(name);
+}
+
+export function metaVarTex(name: string): string {
+  if (name.startsWith("'")) return `\\text{${name}}`;
+  const match = /^(.*?)([₀-₉]+)$/.exec(name);
+  if (!match) return name;
+  const digits = [...match[2]].map((d) => SUBSCRIPT_DIGITS.indexOf(d)).join("");
+  return `${match[1]}_{${digits}}`;
 }
 
 export function typeEquals(a: Type, b: Type): boolean {

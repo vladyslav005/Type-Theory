@@ -39,6 +39,10 @@
     transition: opacity 300ms ease;
 }
 
+.conclusion.walk-hidden {
+    visibility: hidden;
+}
+
 .conclusion.step-pending {
     opacity: 0.08;
     pointer-events: none;

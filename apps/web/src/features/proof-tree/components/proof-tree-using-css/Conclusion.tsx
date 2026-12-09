@@ -1,6 +1,6 @@
 import {useState} from "react";
 import {useTranslation} from "react-i18next";
-import type {TexTree} from "@vladyslav005/tt-core";
+import type {TexSegment, TexTree} from "@vladyslav005/tt-core";
 import {MathJax} from "better-react-mathjax";
 import "./ProofTree.css"
 import {cn} from "@/shared/lib/utils.ts";
@@ -23,14 +23,17 @@ interface ConclusionCenterProps {
   isDef?: boolean;
   isExpanded?: boolean;
   onToggle?: () => void;
+  // Shown instead of the full judgement while the walkthrough has only drawn Γ ⊢ t.
+  skeletonSegments?: TexSegment[];
 }
 
 export const Conclusion = (props: ConclusionCenterProps) => {
   const {t} = useTranslation();
   const {isDef = false, isExpanded = false, onToggle} = props;
-  const containsError = props.node.error !== undefined;
+  const containsError = props.node.error !== undefined && !props.skeletonSegments;
   const shadowTooltip = props.node.contextTooltip;
-  const hasSegments = !!props.node.judgementSegments;
+  const segments = props.skeletonSegments ?? props.node.judgementSegments;
+  const hasSegments = !!segments;
   const hasExpandableGamma = !hasSegments && !!props.node.judgementFull;
   const hasContextMenu = containsError || hasExpandableGamma;
   const [gammaExpanded, setGammaExpanded] = useState(false);
@@ -64,7 +67,7 @@ export const Conclusion = (props: ConclusionCenterProps) => {
       {hasSegments ? (
         <JudgementSegments
           className="flex-1"
-          segments={props.node.judgementSegments!}
+          segments={segments!}
           registry={props.node.registry}
           nodeId={props.node.id ?? ""}
         />

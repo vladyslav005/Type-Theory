@@ -8,11 +8,11 @@ import {fadeInUp} from "@/features/error-output/components/ErrorOutput.tsx";
 import {Card, CardContent, CardHeader} from "@/shared/components/ui/card.tsx";
 import {Maximize2, Minimize2, ListTree, Info} from "lucide-react";
 import {EmptyState} from "@/shared/components/EmptyState.tsx";
-import {astToText, isPlainStlcProof, NBL_SYNTAX_RULES, syntaxDerivation, typeToString, UNTYPED_SYNTAX_RULES} from "@vladyslav005/tt-core";
+import {astToText, isPlainStlcProof, NBL_SYNTAX_RULES, syntaxDerivation, UNTYPED_SYNTAX_RULES} from "@vladyslav005/tt-core";
 import {ProofTreeCanvas} from "@/features/proof-tree/components/ProofTreeCanvas.tsx";
 import {ProofTreeLimitSettings} from "@/features/proof-tree/components/ProofTreeLimitSettings.tsx";
 import {Button} from "@/shared/components/ui/button.tsx";
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useMemo, useRef, useState} from "react";
 import type {RefObject} from "react";
 import {useFullscreen} from "@/shared/hooks/useFullscreen";
 import {Tabs, TabsList, TabsTrigger} from "@/shared/components/ui/tabs.tsx";
@@ -22,7 +22,8 @@ import {countProofErrors} from "@/shared/ui-state/studentProof.ts";
 import {ProofTreeBuilder} from "@/features/proof-tree/components/proof-tree-builder/ProofTreeBuilder.tsx";
 import {SyntaxDerivationBuilder} from "@/features/proof-tree/components/syntax-builder/SyntaxDerivationBuilder.tsx";
 import {goalFromTexTree} from "@/features/proof-tree/components/syntax-builder/syntaxGoal.ts";
-import {InferenceConstraintList} from "@/features/proof-tree/components/InferenceConstraintList.tsx";
+import {UnificationPanel} from "@/features/proof-tree/inference/UnificationPanel.tsx";
+import {useInferenceWalkthrough} from "@/features/proof-tree/inference/useInferenceWalkthrough.tsx";
 import {Switch} from "@/shared/components/ui/switch.tsx";
 import {Label} from "@/shared/components/ui/label.tsx";
 import {env} from "@/shared/lib/env.ts";
@@ -48,8 +49,8 @@ export function ProofTreeVisualisation({
   const enabledTheories = useAppSelector((state) => state.term.enabledTheories);
   const curryHoward = useAppSelector((state) => state.term.curryHoward);
   const ast = useAppSelector((state) => state.term.ast);
-  const inferenceSteps = useAppSelector((state) => state.term.inferenceSteps);
-  const inferenceProofSnapshots = useAppSelector((state) => state.term.inferenceProofSnapshots);
+  const unificationRuns = useAppSelector((state) => state.term.unificationRuns);
+  const rawProof = useAppSelector((state) => state.term.rawProof);
   const {toTexTree, toLogicTree} = useProofHooks()
   const containerRef = useRef<HTMLDivElement>(null);
   const {isFullscreen, isPseudoFullscreen, toggle} = useFullscreen(containerRef);
@@ -61,27 +62,8 @@ export function ProofTreeVisualisation({
   useViewTime(`proofTree:${activeTab}`);
   const [stepByStep, setStepByStep] = useState(false);
   const [highlightOnHover, setHighlightOnHover] = useState(true);
-  const [showInferenceSteps, setShowInferenceSteps] = useState(false);
-  const [showConstraintList, setShowConstraintList] = useState(false);
-  const [inferenceStepIndex, setInferenceStepIndex] = useState(0);
-  // A fresh result invalidates whatever step the user was on — reset during render (the
-  // React-endorsed way to adjust state when a prop changes) rather than in an effect.
-  const [snapshotsForStepIndex, setSnapshotsForStepIndex] = useState(inferenceProofSnapshots);
-  if (snapshotsForStepIndex !== inferenceProofSnapshots) {
-    setSnapshotsForStepIndex(inferenceProofSnapshots);
-    setInferenceStepIndex(0);
-  }
-
-  // inferenceProofSnapshots always has one more entry than inferenceSteps — snapshot 0 is the
-  // raw, nothing-solved-yet tree, snapshot i+1 is the tree right after inferenceSteps[i] solved.
-  // Also gated on the theory that actually causes inference to happen — constraints get
-  // generated/solved internally even in plain STLC, but that's implementation plumbing, not
-  // something meaningful to show unless Let-polymorphism or Type inference is actually on.
-  const hasInferenceSteps = inferenceSteps.length > 0
-    && (enabledTheories.letPolymorphism || enabledTheories.typeInference);
-  const clampedInferenceIndex = Math.min(inferenceStepIndex, inferenceProofSnapshots.length - 1);
-  const isInferenceStepping = showInferenceSteps && hasInferenceSteps;
-  const isInitialInferenceStep = clampedInferenceIndex === 0;
+  const [showWalkthrough, setShowWalkthrough] = useState(false);
+  const inferenceOn = enabledTheories.letPolymorphism || enabledTheories.typeInference;
 
   const handleNodeHover = highlightOnHover
     ? (pos: SourcePosition | null) => editorRef?.current?.highlightRange?.(pos)
@@ -93,16 +75,6 @@ export function ProofTreeVisualisation({
     const editor = editorRef?.current;
     return () => editor?.highlightRange?.(null);
   }, [activeTab, editorRef]);
-
-  // Highlights the source range the current inference step's constraint came from, independent
-  // of hover — lets you see which part of the code produced the constraint being solved.
-  useEffect(() => {
-    if (!isInferenceStepping || isInitialInferenceStep) return;
-    const editor = editorRef?.current;
-    const pos = inferenceSteps[clampedInferenceIndex - 1]?.constraint.pos;
-    editor?.highlightRange?.(pos ?? null);
-    return () => editor?.highlightRange?.(null);
-  }, [isInferenceStepping, isInitialInferenceStep, clampedInferenceIndex, inferenceSteps, editorRef]);
 
   // Untyped lambda calculus has no type derivation to visualize — always show the
   // placeholder here, even if `check()` produced a (typeless) proof or an error.
@@ -116,36 +88,22 @@ export function ProofTreeVisualisation({
       ? "automatic"
       : activeTab;
 
-  // While stepping through inference, render the partially-solved snapshot instead of the
-  // final proof — same tree shape, so this is the only thing that needs to change.
   // a failed solve keeps the final tree, since only it carries the error
-  const showUnresolved = hasInferenceSteps && !!proof && countProofErrors(proof) === 0;
-  const displayedProof = isInferenceStepping
-    ? inferenceProofSnapshots[clampedInferenceIndex]
-    : showUnresolved ? inferenceProofSnapshots[0] : proof;
-  const texTree = displayedProof ? toTexTree(displayedProof) : null;
+  const showUnresolved = inferenceOn && !!rawProof && !!proof && countProofErrors(proof) === 0;
+  const solvedTexTree = useMemo(() => (proof ? toTexTree(proof) : null), [proof, toTexTree]);
+  const rawTexTree = useMemo(() => (inferenceOn && rawProof ? toTexTree(rawProof) : null), [inferenceOn, rawProof, toTexTree]);
+  const walkthrough = useInferenceWalkthrough(hasProof ? rawTexTree : null, solvedTexTree, unificationRuns);
+  const isWalking = showWalkthrough && walkthrough !== null && effectiveTab === "automatic";
+  const texTree = isWalking ? walkthrough.tree : showUnresolved ? rawTexTree : solvedTexTree;
   const logicTree = proof && showLogicTab ? toLogicTree(proof) : null;
-  // undefined at the initial (nothing solved yet) step — there's no "just solved" constraint yet.
-  const currentInferenceStep = isInferenceStepping && !isInitialInferenceStep
-    ? inferenceSteps[clampedInferenceIndex - 1]
-    : undefined;
-  const highlightedNodeIds = currentInferenceStep
-    ? new Set(currentInferenceStep.affectedNodeIds)
-    : undefined;
-  const inferenceCaption = !isInferenceStepping
-    ? undefined
-    : isInitialInferenceStep
-      ? t("proofTree.inferenceInitial")
-      : currentInferenceStep
-        ? [
-            `${t("proofTree.justSolvedConstraint")}: ${typeToString(currentInferenceStep.constraint.left)} ~ ${typeToString(currentInferenceStep.constraint.right)}`,
-            currentInferenceStep.error
-              ? currentInferenceStep.error
-              : currentInferenceStep.newBindings.length > 0
-                ? currentInferenceStep.newBindings.map((b) => `${b.name} := ${typeToString(b.type)}`).join(", ")
-                : t("proofTree.noNewBindings"),
-          ].join("  •  ")
-        : undefined;
+
+  const walkEditorPos = isWalking ? walkthrough.editorPos : undefined;
+  useEffect(() => {
+    if (!walkEditorPos) return;
+    const editor = editorRef?.current;
+    editor?.highlightRange?.(walkEditorPos);
+    return () => editor?.highlightRange?.(null);
+  }, [walkEditorPos, editorRef]);
 
   return (
     <motion.div
@@ -184,45 +142,48 @@ export function ProofTreeVisualisation({
                 </TabsList>
               </Tabs>
 
-              {effectiveTab === "automatic" && hasProof && hasInferenceSteps && (
+              {effectiveTab === "automatic" && walkthrough && (
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <div className="flex items-center gap-2">
                         <Switch
-                          id="show-inference-steps"
+                          id="show-inference-walkthrough"
                           data-tour="proof-inference-steps"
-                          checked={showInferenceSteps}
+                          checked={showWalkthrough}
                           onCheckedChange={(checked) => {
-                            setShowInferenceSteps(checked);
+                            setShowWalkthrough(checked);
                             if (checked) setStepByStep(false);
                           }}
                         />
-                        <Label htmlFor="show-inference-steps" className="text-sm text-muted-foreground whitespace-nowrap">
-                          {t("proofTree.showInferenceSteps")}
+                        <Label htmlFor="show-inference-walkthrough" className="text-sm text-muted-foreground whitespace-nowrap">
+                          {t("proofTree.walk.toggle")}
                         </Label>
                       </div>
                     </TooltipTrigger>
-                    <TooltipContent side="bottom" className="max-w-64">{t("proofTree.showInferenceStepsTooltip")}</TooltipContent>
+                    <TooltipContent side="bottom" className="max-w-64">{t("proofTree.walk.toggleTooltip")}</TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
               )}
 
-              {effectiveTab === "automatic" && isInferenceStepping && (
-                <div className="flex items-center gap-2">
-                  <Switch
-                    id="show-constraint-list"
-                    data-tour="proof-constraint-list"
-                    checked={showConstraintList}
-                    onCheckedChange={setShowConstraintList}
-                  />
-                  <Label htmlFor="show-constraint-list" className="text-sm text-muted-foreground whitespace-nowrap">
-                    {t("proofTree.showConstraintList")}
-                  </Label>
+              {isWalking && (
+                <div className="flex items-center gap-1" data-tour="proof-walk-phases">
+                  {(["tree", "unify", "result"] as const).map((phase, i) => (
+                    <Button
+                      key={phase}
+                      size="sm"
+                      variant={walkthrough.phase === phase ? "secondary" : "ghost"}
+                      disabled={!walkthrough.hasPhase(phase)}
+                      onClick={() => walkthrough.goToPhase(phase)}
+                      className="h-7 px-2 text-xs"
+                    >
+                      {i + 1}. {t(`proofTree.walk.phase.${phase}`)}
+                    </Button>
+                  ))}
                 </div>
               )}
 
-              {effectiveTab === "automatic" && (hasProof || syntaxTree) && !isInferenceStepping && (
+              {effectiveTab === "automatic" && (hasProof || syntaxTree) && !isWalking && (
                 <div className="flex items-center gap-2">
                   <Switch id="step-by-step" data-tour="proof-step-by-step" checked={stepByStep} onCheckedChange={setStepByStep}/>
                   <Label htmlFor="step-by-step" className="text-sm text-muted-foreground whitespace-nowrap">
@@ -335,30 +296,16 @@ export function ProofTreeVisualisation({
                     <ProofTreeCanvas
                       texTree={texTree}
                       treeKey={proof?.id ?? "none"}
-                      stepByStep={!isInferenceStepping && stepByStep}
+                      stepByStep={!isWalking && stepByStep}
                       exportFilename="proof-tree.tex"
                       onNodeHover={handleNodeHover}
-                      highlightedNodeIds={highlightedNodeIds}
-                      inferenceStepControl={isInferenceStepping ? {
-                        index: clampedInferenceIndex,
-                        total: inferenceProofSnapshots.length,
-                        canGoPrev: clampedInferenceIndex > 0,
-                        canGoNext: clampedInferenceIndex < inferenceProofSnapshots.length - 1,
-                        onPrev: () => setInferenceStepIndex((i) => Math.max(0, i - 1)),
-                        onNext: () => setInferenceStepIndex((i) => Math.min(inferenceProofSnapshots.length - 1, i + 1)),
-                        caption: inferenceCaption,
-                      } : undefined}
+                      highlightedNodeIds={isWalking ? walkthrough.highlightedNodeIds : undefined}
+                      walkControl={isWalking ? walkthrough.control : undefined}
                     />
                   )}
                 </div>
-                {isInferenceStepping && showConstraintList && (
-                  <InferenceConstraintList
-                    steps={inferenceSteps}
-                    activeIndex={clampedInferenceIndex - 1}
-                    // Clicking the row already showing "just applied" cancels it — back to
-                    // right before that constraint, rather than only ever jumping forward.
-                    onSelect={(i) => setInferenceStepIndex((current) => current === i + 1 ? i : i + 1)}
-                  />
+                {isWalking && walkthrough.panelPosition !== undefined && (
+                  <UnificationPanel runs={unificationRuns} position={walkthrough.panelPosition}/>
                 )}
               </div>
               {env.VITE_SHOW_DEBUG_DATA && (

@@ -5,6 +5,7 @@ import {Conclusion} from "@/features/proof-tree/components/proof-tree-using-css/
 import {useStepBuild} from "@/features/proof-tree/components/proof-tree-using-css/StepBuildContext.tsx";
 import {useTexRefExpansion} from "@/features/proof-tree/components/proof-tree-using-css/TexRefExpansionContext.tsx";
 import {cn} from "@/shared/lib/utils.ts";
+import type {NodeMode} from "@/features/proof-tree/inference/walkthrough.ts";
 import "./ProofTree.css"
 
 interface ProofTreeUsingCssProps {
@@ -14,6 +15,7 @@ interface ProofTreeUsingCssProps {
   // Node ids whose resolved type just changed, while stepping through an inference trace —
   // rendered with an emphasis style so the resolving type is visually obvious, not just narrated.
   highlightedNodeIds?: ReadonlySet<string>,
+  parentMode?: NodeMode,
 }
 
 export function ProofTreeComponentUsingCss(
@@ -22,6 +24,7 @@ export function ProofTreeComponentUsingCss(
     root = true,
     onNodeHover,
     highlightedNodeIds,
+    parentMode = "full",
   }: ProofTreeUsingCssProps,) {
   const isDef = node.rule === "T-Def" || node.rule === "CT-Def" || node.rule === "Lemma" || node.rule === SYNTAX_DEF_RULE;
   // Shared (not local) so the LaTeX export can snapshot which T-Def/CT-Def/Lemma
@@ -29,8 +32,10 @@ export function ProofTreeComponentUsingCss(
   const {isExpanded, toggle} = useTexRefExpansion();
   const defKey = `def:${node.id ?? ""}`;
   const expanded = isExpanded(defKey);
-  const {isRevealed} = useStepBuild();
+  const {isRevealed, modeOf} = useStepBuild();
   const revealed = isRevealed(node);
+  const mode: NodeMode = modeOf ? (modeOf(node) ?? (parentMode === "full" ? "full" : "hidden")) : "full";
+  const skeleton = mode !== "full" ? node.skeletonSegments : undefined;
 
   const showCollapsedAsVar = isDef && !expanded && node.collapsedChildren !== undefined;
   const displayRule = showCollapsedAsVar ? (node.collapsedRule ?? node.rule) : node.rule;
@@ -52,7 +57,8 @@ export function ProofTreeComponentUsingCss(
                 root={false}
                 node={premise}
                 onNodeHover={onNodeHover}
-                highlightedNodeIds={highlightedNodeIds}/>
+                highlightedNodeIds={highlightedNodeIds}
+                parentMode={mode}/>
               {displayChildren !== undefined && index !== displayChildren.length - 1 && (
                 <div className="inter-proof"></div>
               )}
@@ -61,7 +67,7 @@ export function ProofTreeComponentUsingCss(
         </div>
       )}
       <div
-        className={cn(`conclusion ${isItRoot} ${isItLeaf}`, !revealed && "step-pending", isHighlighted && "inference-active")}
+        className={cn(`conclusion ${isItRoot} ${isItLeaf}`, !revealed && "step-pending", mode === "hidden" && "walk-hidden", isHighlighted && "inference-active")}
         onMouseEnter={() => onNodeHover?.(node.pos ?? null)}
         onMouseLeave={() => onNodeHover?.(null)}
       >
@@ -75,6 +81,7 @@ export function ProofTreeComponentUsingCss(
           isDef={isDef}
           isExpanded={expanded}
           onToggle={() => toggle(defKey)}
+          skeletonSegments={skeleton}
         />
 
         <div className="conclusion-right">

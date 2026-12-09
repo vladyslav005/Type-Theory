@@ -92,8 +92,8 @@ function matchType(written: Type, expected: Type, ren: Renaming): boolean {
   if (expected.kind === "TyMetaVar") {
     return written.kind === "TyMetaVar" && bindVariable(written.name, expected.name, ren);
   }
-  // A bare A is read as the type variable 'A in inference mode; it still names a declared type A.
-  if (expected.kind === "TyIdentifier" && written.kind === "TyMetaVar") return written.name === `'${expected.name}`;
+  // A bare A is read as a type variable in inference mode; it still names a declared type A.
+  if (expected.kind === "TyIdentifier" && written.kind === "TyMetaVar") return written.name === expected.name || written.name === `'${expected.name}`;
   if (written.kind !== expected.kind) return false;
 
   switch (expected.kind) {

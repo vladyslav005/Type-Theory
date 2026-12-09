@@ -305,7 +305,7 @@ export const TOURS: Record<TourId, Tour> = {
       {id: "automatic", target: "panel-proofTree", panel: "proofTree", pointAt: "proof-tab-automatic", task: tabOpen("proof-tab-automatic")},
       {id: "inferenceSteps", target: "panel-proofTree", panel: "proofTree", pointAt: "proof-inference-steps", task: switchOn("proof-inference-steps")},
       {id: "stepping", target: "panel-proofTree", panel: "proofTree"},
-      {id: "constraints", target: "panel-proofTree", panel: "proofTree", pointAt: "proof-constraint-list", task: switchOn("proof-constraint-list")},
+      {id: "phases", target: "panel-proofTree", panel: "proofTree", pointAt: "proof-walk-phases"},
       finish,
     ],
   },

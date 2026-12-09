@@ -7,7 +7,7 @@ import {STUDY_MODE} from "@/shared/activity/studyConfig.ts";
 
 const persisted = loadPersistedTermState();
 
-const LARGE_PATHS = ["term.evaluation", "term.proof", "term.ast", "term.inferenceSteps", "term.inferenceProofSnapshots"];
+const LARGE_PATHS = ["term.evaluation", "term.proof", "term.ast", "term.unificationRuns", "term.rawProof"];
 
 export const store = configureStore({
   reducer: {

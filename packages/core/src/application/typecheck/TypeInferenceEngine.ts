@@ -1,6 +1,6 @@
 
 import {
-  type Constraint, type InferenceStep, type InferProofTree, type ProofTree,
+  type Constraint, type InferProofTree, type ProofTree,
   type Substitution,
   type TypeScheme,
 } from "@/application/typecheck/ProofTree.ts";
@@ -13,21 +13,13 @@ import {TypeCheckError} from "@/application/typecheck/TypeCheckError.ts";
 export class TypeInferenceEngine {
 
   private freshCounter = 0;
-  // Live reference to the steps array `solve()` is building, so a caller's catch block can still
-  // recover the steps that succeeded before a mid-trace unification failure threw past `solve()`.
-  private lastSolveSteps: InferenceStep[] = [];
+  // Type names the program itself uses (e.g. a System F ∀α), so a fresh variable never collides with one.
+  private reserved: ReadonlySet<string> = new Set();
 
   // Call at the start of each typecheck run, or metavariable names keep climbing across keystrokes.
-  reset(): void {
+  reset(reserved: ReadonlySet<string> = new Set()): void {
     this.freshCounter = 0;
-  }
-
-  getLastSolveSteps(): InferenceStep[] {
-    return this.lastSolveSteps;
-  }
-
-  private substitutionToRecord(substitution: Substitution): Record<string, Type> {
-    return Object.fromEntries(substitution);
+    this.reserved = reserved;
   }
 
   toSchemeGamma(gamma: Gamma<Type>): Gamma<TypeScheme> {
@@ -179,14 +171,10 @@ export class TypeInferenceEngine {
     return `Expected ${typeToString(expected)}, but got ${typeToString(actual)}.`;
   }
 
-  solve(constraints: Constraint[]): {substitution: Substitution; steps: InferenceStep[]} {
+  solve(constraints: Constraint[]): {substitution: Substitution} {
     let substitution: Substitution = new Map();
-    const steps: InferenceStep[] = [];
-    this.lastSolveSteps = steps;
 
     for (const constraint of constraints) {
-      const substitutionBefore = this.substitutionToRecord(substitution);
-
       try {
         substitution = this.unify(
           this.applySubstitution(constraint.left, substitution),
@@ -195,20 +183,11 @@ export class TypeInferenceEngine {
         );
       } catch (error) {
         const message = this.explainFailure(constraint, substitution, error instanceof Error ? error.message : String(error));
-        steps.push({constraint, substitutionBefore, substitutionAfter: substitutionBefore, newBindings: [], affectedNodeIds: [], error: message});
         throw new TypeCheckError(message, constraint.pos);
       }
-
-      const substitutionAfter = this.substitutionToRecord(substitution);
-      const newBindings = Object.entries(substitutionAfter)
-        .filter(([name]) => !(name in substitutionBefore))
-        .map(([name, type]) => ({name, type}));
-
-      // Filled in by STLCTypeChecker once it can compare consecutive proof-tree snapshots.
-      steps.push({constraint, substitutionBefore, substitutionAfter, newBindings, affectedNodeIds: []});
     }
 
-    return {substitution, steps};
+    return {substitution};
   }
 
   unify(
@@ -425,9 +404,9 @@ export class TypeInferenceEngine {
     return this.applySubstitution(scheme.type, substitution);
   }
 
-   freshTyMetaVar(): TyMetaVar {
-    const name = metaVarName(this.freshCounter);
-    this.freshCounter++;
+  freshTyMetaVar(): TyMetaVar {
+    let name = metaVarName(this.freshCounter++);
+    while (this.reserved.has(name)) name = metaVarName(this.freshCounter++);
 
     return {
       kind: "TyMetaVar",

@@ -1,8 +1,8 @@
-import type {Type, TypeScheme} from "@vladyslav005/tt-core";
+import {isTypeVariableName, type Type, type TypeScheme} from "@vladyslav005/tt-core";
 import {BASE_TYPES, typeLabel} from "@/features/proof-tree/components/proof-tree-builder/TypeSlotPicker.tsx";
 
 function isInferenceVariable(type: Type): boolean {
-  return type.kind === "TyMetaVar" || (type.kind === "TyIdentifier" && type.name.startsWith("'"));
+  return type.kind === "TyMetaVar" || (type.kind === "TyIdentifier" && isTypeVariableName(type.name));
 }
 
 function collectVariables(type: Type, out: Type[]): void {

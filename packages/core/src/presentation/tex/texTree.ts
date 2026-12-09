@@ -18,6 +18,8 @@ export interface TexTree {
   // When present, the UI renders this instead of `judgement` — each "ref" segment is clickable
   // to toggle between shortTex and fullTex. Only produced for CT-* judgements (let-polymorphism).
   judgementSegments?: TexSegment[]
+  // Γ ⊢ t alone, before its type and constraints are known — set on CT-* judgements.
+  skeletonSegments?: TexSegment[]
   // Shared across every node of one derivation so any node can resolve any "ref" segment's key.
   registry?: Record<string, TexRegistryEntry>
   rule: string

@@ -6,6 +6,7 @@ import type {BinaryOperator, Kind, Term, Type} from "@/domain/ast";
 import {CT_RULES, LetPolymorphismTexMapper} from "@/presentation/tex/LetPolymorphismTexMapper.ts";
 import {GammaRegistry, type ContextValue} from "@/presentation/tex/GammaRegistry.ts";
 import {TypeAliasRegistry} from "@/presentation/tex/TypeAliasRegistry.ts";
+import {isTypeVariableName, metaVarTex} from "@/application/typecheck/utils.ts";
 
 const BINOP_TEX_SYMBOLS: Record<BinaryOperator, string> = {
   "+": "+",
@@ -38,9 +39,8 @@ const BINOP_RULE_NAMES: Record<BinaryOperator, string> = {
   "or": "Or",
 };
 
-// 'A must render like the checker's \text{'A}, not as a bare prime
 function binderTex(name: string): string {
-  return name.startsWith("'") ? `\\text{${name}}` : name;
+  return isTypeVariableName(name) ? metaVarTex(name) : name;
 }
 
 const isAtomic = (term: Term) => term.kind === "Lit" || term.kind === "Var";
@@ -744,7 +744,7 @@ export class TexMapper extends ProofTreeVisitor<TexTree> {
     if (type.kind === "TypeScheme") {
       const body = this.typeToTex(type.type)
       return type.vars.length > 0
-        ? `\\forall ${type.vars.map((v) => `\\text{${v}}`).join(", ")}.\\, ${body}`
+        ? `\\forall ${type.vars.map(metaVarTex).join(", ")}.\\, ${body}`
         : body
     }
 
@@ -752,7 +752,7 @@ export class TexMapper extends ProofTreeVisitor<TexTree> {
       case "TyIdentifier":
         return type.name
       case "TyMetaVar":
-        return `\\text{${type.name}}`
+        return metaVarTex(type.name)
       case "TyArrow": {
         // Parenthesize sub-arrow on the left (non-default grouping);
         // also parenthesize on the right so right-assoc default is explicit.
@@ -804,7 +804,7 @@ export class TexMapper extends ProofTreeVisitor<TexTree> {
       case "TyIdentifier":
         return [t(type.name)];
       case "TyMetaVar":
-        return [t(`\\text{${type.name}}`)];
+        return [t(metaVarTex(type.name))];
       case "TyArrow": {
         const from = type.from.kind === "TyArrow" ? [t("("), ...rec(type.from), t(")")] : rec(type.from);
         const to = type.to.kind === "TyArrow" ? [t("("), ...rec(type.to), t(")")] : rec(type.to);

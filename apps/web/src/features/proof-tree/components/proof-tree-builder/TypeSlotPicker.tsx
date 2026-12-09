@@ -4,7 +4,7 @@ import type {Kind, Term, Type} from "@vladyslav005/tt-core";
 import {Button} from "@/shared/components/ui/button.tsx";
 import {Input} from "@/shared/components/ui/input.tsx";
 import {cn} from "@/shared/lib/utils.ts";
-import {kindToString, termIndexToString} from "@vladyslav005/tt-core";
+import {isTypeVariableName, kindToString, termIndexToString} from "@vladyslav005/tt-core";
 import {DEFAULT_TYPE_THEORY_CONFIG, type TypeTheoryConfig} from "@vladyslav005/tt-core";
 import {Tip} from "@/shared/components/Tip.tsx";
 
@@ -33,7 +33,7 @@ function firstInferenceVariable(draft: DraftType | null): string | undefined {
   if (!draft) return undefined;
   switch (draft.kind) {
     case "base":
-      return draft.name.startsWith("'") ? draft.name : undefined;
+      return isTypeVariableName(draft.name) ? draft.name : undefined;
     case "arrow":
       return firstInferenceVariable(draft.from) ?? firstInferenceVariable(draft.to);
     case "sum":
@@ -50,7 +50,7 @@ function firstInferenceVariable(draft: DraftType | null): string | undefined {
 export const BASE_TYPES = ["Nat", "Bool", "Unit"] as const;
 
 // the checker's own notation for inference variables
-const TYPE_VARIABLE_CHIPS = ["'A", "'B", "'C"] as const;
+const TYPE_VARIABLE_CHIPS = ["α", "β", "γ"] as const;
 
 function draftKindToKind(k: DraftKind): Kind {
   if (k.kind === "star") return {kind: "StarKind", id: crypto.randomUUID()};
@@ -281,7 +281,7 @@ export function TypeSlotPicker({value, onChange, contextTypes = [], topLevel = t
   const {t} = useTranslation();
   // System F keeps plain names, so it opts out of the ' notation
   const forcesVariableNotation = (enabledTheories.letPolymorphism || enabledTheories.typeInference) && !enabledTheories.systemF;
-  const asVariable = (name: string) => (forcesVariableNotation && name && !name.startsWith("'") ? `'${name}` : name);
+  const asVariable = (name: string) => (forcesVariableNotation && name && !isTypeVariableName(name) ? `'${name}` : name);
   const [customOpen, setCustomOpen] = useState(false);
   const [customName, setCustomName] = useState("");
 

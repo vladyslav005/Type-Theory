@@ -661,23 +661,48 @@
     "logicUnavailableNonStlc": "This term uses rules outside plain STLC, so it has no clean Curry-Howard reading",
     "stepByStep": "Step by step",
     "highlightInEditor": "Highlight in editor",
-    "showInferenceSteps": "Solving steps",
-    "showInferenceStepsTooltip": "The derivation is shown before its constraints are solved. Turn this on to watch them being solved, step by step.",
-    "showConstraintList": "Show constraint list",
-    "constraintListHeader": "Constraints",
     "resizePanel": "Drag to resize",
-    "clickToApplyStep": "Click to jump to right after this constraint is solved",
-    "clickToUndoStep": "Click again to go back to right before this constraint",
-    "inferenceInitial": "Initial state — nothing solved yet",
-    "justSolvedConstraint": "Just solved",
-    "noNewBindings": "No new bindings — already consistent with what's known",
     "empty": "Type a valid expression to generate a proof tree.",
     "emptyUntyped": "Build the term to see its syntax derivation — a proof that it belongs to untyped lambda calculus.",
     "logicEmpty": "This proof uses rules outside plain STLC, so it has no clean Curry-Howard reading.",
     "emptyNbl": "Build the term to see its syntax derivation — a proof that it belongs to NBL.",
     "tabSyntax": "Syntax derivation",
     "syntaxNoteNbl": "NBL has no types — this tree proves the term belongs to the language (t ∈ Term).",
-    "syntaxNoteUntyped": "Untyped λ-calculus has no types — this tree proves the term belongs to the language (M ∈ Λ)."
+    "syntaxNoteUntyped": "Untyped λ-calculus has no types — this tree proves the term belongs to the language (M ∈ Λ).",
+    "walk": {
+      "toggle": "Inference steps",
+      "toggleTooltip": "Walks through type inference the way it is done on paper: draw the derivation tree, annotate it with types and constraint sets, unify the constraints, and read off the most general type.",
+      "phase": {
+        "tree": "Constraint generation",
+        "unify": "Unification",
+        "result": "Most general type"
+      },
+      "caption": {
+        "skeleton": "Derivation tree: {{rule}} (only Γ ⊢ t so far)",
+        "annotate": "{{rule}}: type and constraint set —"
+      },
+      "col": {
+        "constraints": "Constraint set C",
+        "operation": "Next operation"
+      },
+      "op": {
+        "remove": "Remove",
+        "eliminate": "Eliminate",
+        "decompose": "Decompose",
+        "failClash": "Fail — different type constructors:",
+        "failOccurs": "Fail — occurs check:",
+        "done": "C = ∅ — done"
+      },
+      "run": {
+        "program": "Whole term: unify(C)",
+        "let": "let {{name}}: unify(C₁) before generalization",
+        "global": "Definition {{name}}: unify(C)"
+      },
+      "generalize": "Generalization:",
+      "mostGeneralType": "Most general type",
+      "failed": "Unification failed — the term has no type.",
+      "truncated": "Too many iterations — the run is cut short here."
+    }
   },
   "proofTreeCanvas": {
     "zoomIn": "Zoom In",
@@ -1082,7 +1107,7 @@
     "addConstraints": "Add a constraint set C to this judgement",
     "constraintsPlaceholder": "Write C₁, C₂ … for a premise's set, or define C_n in the Definitions box (a definition wins).",
     "definitions": "Definitions",
-    "definitionsHint": "Name a set once and reuse it: one definition per line, like Γ_1 = {x : 'A} or C_1 = {…}. Then write Γ_1 or C_1 in any field. A plain Γ works too, but only once you define it (Γ = {…}); an undefined Γ is an error. Combine sets: Γ_1 ∪ {y : 'B}, Γ_1, y : 'B (adds a binding), Γ_1 − {x} (removes one), ∅ is the empty set.",
+    "definitionsHint": "Name a set once and reuse it: one definition per line, like Γ_1 = {x : α} or C_1 = {…}. Then write Γ_1 or C_1 in any field. A plain Γ works too, but only once you define it (Γ = {…}); an undefined Γ is an error. Combine sets: Γ_1 ∪ {y : β}, Γ_1, y : β (adds a binding), Γ_1 − {x} (removes one), ∅ is the empty set.",
     "definitionsHintNoConstraints": "Name a context once and reuse it: one definition per line, like Γ_1 = {x : A}. Then write Γ_1 in any field. A plain Γ works too, but only once you define it (Γ = {…}); an undefined Γ is an error. Combine contexts: Γ_1 ∪ {y : B}, Γ_1, y : B (adds a binding), Γ_1 − {x} (removes one), ∅ is the empty context.",
     "definitionAllUsesWrong": "Line {{line}}: every field that uses {{name}} is marked wrong — the definition itself is probably wrong.",
     "definitionError": "Line {{line}}: {{message}}",
@@ -1116,7 +1141,7 @@
         },
         "definitions": {
           "title": "Name contexts once",
-          "body": "Put `Γ_1 = {x : 'A}` in the Definitions box, then write `Γ_1` in any field. Works for `C_1` too."
+          "body": "Put `Γ_1 = {x : α}` in the Definitions box, then write `Γ_1` in any field. Works for `C_1` too."
         },
         "constraints": {
           "title": "Constraint sets",
@@ -1838,16 +1863,16 @@
           "body": "Open the **$t(proofTree.tabAutomatic)** tab: f has been given the type Nat → Nat."
         },
         "inferenceSteps": {
-          "title": "Watch it being solved",
-          "body": "Turn on **$t(proofTree.showInferenceSteps)**. The tree now shows the type variables (X₁, X₂, …) the checker introduced, before anything is solved."
+          "title": "Inference steps",
+          "body": "Turn on **$t(proofTree.walk.toggle)**. The derivation tree is drawn first with terms only, then filled in bottom-up with types and constraint sets (Γ ⊢ t : S | C)."
         },
         "stepping": {
-          "title": "One constraint at a time",
-          "body": "Use the step controls on the tree to solve the constraints one by one. After each step, the type variables it determines are replaced in the tree — until every type is known."
+          "title": "One step at a time",
+          "body": "Use the step controls on the tree. After the tree, the unification table opens: in each iteration one equation of C is removed, eliminated ([α ↦ T]) or decomposed — until C is empty."
         },
-        "constraints": {
-          "title": "The constraint list",
-          "body": "Turn on **$t(proofTree.showConstraintList)** to see every equation the checker collected. Click one to jump to the moment it is solved."
+        "phases": {
+          "title": "The three phases",
+          "body": "Jump straight to **$t(proofTree.walk.phase.tree)**, **$t(proofTree.walk.phase.unify)** or **$t(proofTree.walk.phase.result)**. The last one applies σ_mgu to the inferred type."
         },
         "finish": {
           "title": "That's type inference",

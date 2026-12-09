@@ -1,9 +1,12 @@
 import {createContext, useContext, type ReactNode} from "react";
 import type {TexTree} from "@vladyslav005/tt-core";
+import type {NodeMode} from "@/features/proof-tree/inference/walkthrough.ts";
 
 interface StepBuildValue {
   enabled: boolean;
   isRevealed: (node: TexTree) => boolean;
+  // Inference walkthrough: how far each judgement is filled in; nodes without an entry follow their parent.
+  modeOf?: (node: TexTree) => NodeMode | undefined;
 }
 
 const StepBuildContext = createContext<StepBuildValue | null>(null);

@@ -80,7 +80,7 @@ export function setUpJudgementLanguage(monaco: any, lambda: {keywords: string[];
         ...(vocabulary.schemes ? [snippet("instantiate", `instantiate(\${1:x} : \${2:S} ∈ \${3:${gamma}})`, "instantiate(x : S ∈ Γ)")] : []),
         ...(vocabulary.schemes ? [snippet("generalize", `generalize(\${1:C}, \${2:${gamma}}, \${3:x} : \${4:T}) = \${3:x} : \${5:S}`, "generalize(C, Γ, x : T) = x : S")] : []),
         snippet("in", `\${1:x} : \${2:T} ∈ \${3:${gamma}}`, "x : T ∈ Γ"),
-        ...(vocabulary.schemes ? [snippet("forall", "∀'${1:A}. ${2:T}", "∀'A. T — a type scheme")] : []),
+        ...(vocabulary.schemes ? [snippet("forall", "∀${1:α}. ${2:T}", "∀α. T — a type scheme")] : []),
       ];
       const inBuffer = model.getValue().match(/[A-Za-zΓ][\w']*/g) ?? [];
       const names = [...new Set([...knownNames, ...vocabulary.baseTypes, ...inBuffer])].filter((name) => name !== word.word);

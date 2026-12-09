@@ -60,7 +60,8 @@ import {
 import {
   type Constraint,
   ERROR_TYPE,
-  type InferenceStep,
+  type UnificationRun,
+  type UnificationScope,
   type InferProofTree,
   type KindProofTree,
   type ProofTree,
@@ -72,6 +73,7 @@ import {
 } from "@/application/typecheck/ProofTree.ts";
 import {TypeInferenceEngine} from "@/application/typecheck/TypeInferenceEngine.ts";
 import {TypeCheckError} from "@/application/typecheck/TypeCheckError.ts";
+import {traceUnification} from "@/application/typecheck/unificationTrace.ts";
 import {DEFAULT_STLC_FEATURES, DEFAULT_TYPE_THEORY_CONFIG, isStlcBuiltin, STLC_BUILTINS, STLC_FEATURES, type StlcFeatureConfig, type StlcFeatureId, type TypeTheoryConfig} from "@/domain/typeTheory.ts";
 import {BUILTIN_ARITY} from "@/application/builtins/elaborateBuiltins.ts";
 
@@ -147,6 +149,26 @@ export function noMainExpressionMessage(program: Program): string {
   return `No main expression — write a term after your declarations${hint}`;
 }
 
+// Greek type names written in the program itself, which fresh type variables must avoid.
+function reservedTypeNames(program: Program): Set<string> {
+  const names = new Set<string>();
+  const walk = (value: unknown): void => {
+    if (Array.isArray(value)) {
+      value.forEach(walk);
+    } else if (value && typeof value === "object") {
+      for (const [key, child] of Object.entries(value)) {
+        if (typeof child === "string") {
+          if ((key === "name" || key === "typeVariable" || key === "typeParam") && /^[α-ω]/.test(child)) names.add(child);
+        } else if (key !== "pos") {
+          walk(child);
+        }
+      }
+    }
+  };
+  walk(program);
+  return names;
+}
+
 export interface CheckOptions {
   // Main expression must be written `term : T;` — never required under Type inference, Let-polymorphism, Untyped or NBL.
   requireTermType?: boolean;
@@ -157,17 +179,10 @@ export class SLTLCTypeChecker extends AstVisitor<InferProofTree> {
   private schemeContext: Gamma<TypeScheme> = new Gamma<TypeScheme>();
   private varOrigin: Gamma<VarOrigin> = new Gamma<VarOrigin>();
   private errorBuffer: Error[] = [];
-  private inferenceSteps: InferenceStep[] = [];
-  // One tree per entry in inferenceSteps — the whole-program proof with only the substitution
-  // known as of that step applied, so the UI can show metavariables resolving node-by-node
-  // instead of only ever seeing the final, fully-solved tree.
-  private inferenceProofSnapshots: InferProofTree[] = [];
-  // A `let`-bound (or global-declaration) value is solved+substituted locally, eagerly, before
-  // check()'s own top-level solve even starts — so by the time `visit(program)` returns, that
-  // subtree is already fully resolved and its own metavariables are gone from `.type` everywhere.
-  // Keyed by that value proof's id, so check() can splice the truly-unresolved version back in
-  // before replaying inferenceSteps against it — otherwise a let-local step would have nothing
-  // left to visibly resolve.
+  private unificationRuns: UnificationRun[] = [];
+  private rawProof: InferProofTree | null = null;
+  // A let/global value is solved on its own before check()'s top-level solve; its unsolved proof is
+  // kept here by id so the raw tree (constraints as generated, nothing substituted) can be rebuilt.
   private rawValueProofs: Map<string, InferProofTree> = new Map();
   private globalProofs: Map<string, ProofTree> = new Map();
   private theories: TypeTheoryConfig = DEFAULT_TYPE_THEORY_CONFIG;
@@ -195,12 +210,23 @@ export class SLTLCTypeChecker extends AstVisitor<InferProofTree> {
     return this.errorBuffer;
   }
 
-  public getInferenceSteps(): InferenceStep[] {
-    return this.inferenceSteps;
+  public getUnificationRuns(): UnificationRun[] {
+    return this.unificationRuns;
   }
 
-  public getInferenceProofSnapshots(): InferProofTree[] {
-    return this.inferenceProofSnapshots;
+  // The derivation exactly as constraint generation produced it — Γ ⊢ t : S | C, before any unify(C).
+  public getRawProof(): InferProofTree | null {
+    return this.rawProof;
+  }
+
+  private get tracing(): boolean {
+    return this.theories.typeInference || this.theories.letPolymorphism;
+  }
+
+  private recordRun(scope: UnificationScope, proof: InferProofTree, scheme?: TypeScheme): void {
+    if (!this.tracing) return;
+    const run = traceUnification(scope, proof.constraints, proof.type);
+    this.unificationRuns.push(scheme && run.success ? {...run, scheme} : run);
   }
 
   // Exposed so the proof-tree renderer can offer "show as alias" for any matching type.
@@ -223,24 +249,23 @@ export class SLTLCTypeChecker extends AstVisitor<InferProofTree> {
     this.schemeContext = new Gamma<TypeScheme>();
     this.varOrigin = new Gamma<VarOrigin>();
     this.errorBuffer = [];
-    this.inferenceSteps = [];
-    this.inferenceProofSnapshots = [];
+    this.unificationRuns = [];
+    this.rawProof = null;
     this.rawValueProofs = new Map();
     this.globalProofs = new Map();
     this.typeAliases = new Map();
     this.kindContext = new Map();
     this.polymorphicScope = 0;
-    this.engine.reset();
+    this.engine.reset(reservedTypeNames(program));
 
     const proof = this.visit(program);
     let result: InferProofTree;
 
+    if (program.term) this.recordRun({kind: "program"}, proof);
     try {
-      const {substitution, steps} = this.engine.solve(proof.constraints);
-      this.inferenceSteps.push(...steps);
+      const {substitution} = this.engine.solve(proof.constraints);
       result = this.engine.applySubstitutionToProof(proof, substitution);
     } catch (error) {
-      this.inferenceSteps.push(...this.engine.getLastSolveSteps());
       const pos = error instanceof TypeCheckError ? error.pos : undefined;
       const msg = error instanceof Error ? error.message : String(error);
       this.errorBuffer.push(new TypeCheckError(msg, pos));
@@ -249,11 +274,7 @@ export class SLTLCTypeChecker extends AstVisitor<InferProofTree> {
 
     this.checkTermType(program, result, options.requireTermType ?? false);
 
-    // `proof` still has any `let`/global value subtree already locally solved (see
-    // rawValueProofs) — splice the truly-unresolved versions back in before replaying steps,
-    // or a let-local step would have nothing left to visibly resolve.
-    const trueRawProof = this.restoreRawValueProofs(proof) as InferProofTree;
-    this.inferenceProofSnapshots = this.buildInferenceSnapshots(trueRawProof);
+    this.rawProof = this.restoreRawValueProofs(proof) as InferProofTree;
     return result;
   }
 
@@ -302,43 +323,6 @@ export class SLTLCTypeChecker extends AstVisitor<InferProofTree> {
       ...raw,
       premises: raw.premises.map((p) => this.restoreRawValueProofs(p)),
     };
-  }
-
-  private buildInferenceSnapshots(rawProof: InferProofTree): InferProofTree[] {
-    const cumulative: Substitution = new Map();
-    // Snapshot 0 is the raw (fully unresolved) tree itself — an explicit "nothing solved yet"
-    // starting point, so the UI can show it rather than jumping straight to an already-solved
-    // step with no baseline to compare against.
-    const snapshots: InferProofTree[] = [rawProof];
-    let previous: InferProofTree = rawProof;
-
-    for (const step of this.inferenceSteps) {
-      for (const binding of step.newBindings) {
-        cumulative.set(binding.name, binding.type);
-      }
-      const snapshot = this.engine.applySubstitutionToProof(rawProof, cumulative);
-      step.affectedNodeIds = this.collectChangedNodeIds(previous, snapshot);
-      snapshots.push(snapshot);
-      previous = snapshot;
-    }
-
-    return snapshots;
-  }
-
-  // `previous`/`current` always share the same shape (substitution never changes tree structure),
-  // so premises can be walked in lockstep by index.
-  private collectChangedNodeIds(previous: ProofTree, current: ProofTree): string[] {
-    const ids: string[] = [];
-
-    const walk = (prevNode: ProofTree, curNode: ProofTree) => {
-      if (curNode.id && !typeEquals(prevNode.type, curNode.type)) {
-        ids.push(curNode.id);
-      }
-      curNode.premises.forEach((child, i) => walk(prevNode.premises[i], child));
-    };
-
-    walk(previous, current);
-    return ids;
   }
 
   visit(node: ASTNode): InferProofTree {
@@ -505,14 +489,13 @@ export class SLTLCTypeChecker extends AstVisitor<InferProofTree> {
 
   // Solves + applies a proof's own constraints immediately, rather than deferring to check() —
   // needed where a fully concrete type is required right now (e.g. a global declaration's value).
-  private solveLocally(proof: InferProofTree): InferProofTree {
+  private solveLocally(proof: InferProofTree, name: string): InferProofTree {
     if (proof.id) this.rawValueProofs.set(proof.id, proof);
+    this.recordRun({kind: "global", name}, proof);
     try {
-      const {substitution, steps} = this.engine.solve(proof.constraints);
-      this.inferenceSteps.push(...steps);
+      const {substitution} = this.engine.solve(proof.constraints);
       return this.engine.applySubstitutionToProof(proof, substitution);
     } catch (error) {
-      this.inferenceSteps.push(...this.engine.getLastSolveSteps());
       const pos = error instanceof TypeCheckError ? error.pos : undefined;
       const msg = error instanceof Error ? error.message : String(error);
       this.errorBuffer.push(new TypeCheckError(msg, pos));
@@ -797,7 +780,7 @@ export class SLTLCTypeChecker extends AstVisitor<InferProofTree> {
         return {} as InferProofTree;
       }
 
-      const valueProof = this.solveLocally(this.visit(node.value));
+      const valueProof = this.solveLocally(this.visit(node.value), node.name);
       this.schemeContext.add(node.name, {kind: "TypeScheme", vars: [], type: valueProof.type});
       this.globalProofs.set(node.name, valueProof);
       return {} as InferProofTree;
@@ -810,7 +793,7 @@ export class SLTLCTypeChecker extends AstVisitor<InferProofTree> {
     }
     const declaredType = kindCheck.rejected ? expanded : kindCheck.normalized;
 
-    const valueProof = this.solveLocally(this.visit(node.value));
+    const valueProof = this.solveLocally(this.visit(node.value), node.name);
 
     // Add the declared type regardless, so later declarations still type-check.
     this.schemeContext.add(node.name, {kind: "TypeScheme", vars: [], type: declaredType});
@@ -1842,6 +1825,8 @@ export class SLTLCTypeChecker extends AstVisitor<InferProofTree> {
   private checkMonomorphicLet(node: Let): InferProofTree {
     const gamma = this.schemeContext.serializeGamma();
     let valueProof = this.visit(node.value);
+    if (valueProof.id) this.rawValueProofs.set(valueProof.id, valueProof);
+    this.recordRun({kind: "let", name: node.name, nodeId: node.id, generalized: false}, valueProof);
     // Solved first, or the body's Γ would bind x to a metavariable the final substitution never reaches.
     try {
       valueProof = this.engine.applySubstitutionToProof(valueProof, this.engine.solve(valueProof.constraints).substitution);
@@ -1873,11 +1858,9 @@ export class SLTLCTypeChecker extends AstVisitor<InferProofTree> {
 
     // 2. Solve the value's constraints first — must be fully resolved before generalizing.
     try {
-      const solved = this.engine.solve(valueProof.constraints);
-      valueSubstitution = solved.substitution;
-      this.inferenceSteps.push(...solved.steps);
+      valueSubstitution = this.engine.solve(valueProof.constraints).substitution;
     } catch (error) {
-      this.inferenceSteps.push(...this.engine.getLastSolveSteps());
+      this.recordRun({kind: "let", name: node.name, nodeId: node.id, generalized: true}, valueProof);
       const pos = error instanceof TypeCheckError ? error.pos : undefined;
       const msg = error instanceof Error ? error.message : String(error);
       this.errorBuffer.push(new TypeCheckError(msg, pos));
@@ -1910,6 +1893,7 @@ export class SLTLCTypeChecker extends AstVisitor<InferProofTree> {
       solvedValueType,
       this.schemeContext,
     );
+    this.recordRun({kind: "let", name: node.name, nodeId: node.id, generalized: true}, valueProof, generalizedScheme);
 
     // 6. Infer the body under the extended context, then drop the binding.
     const bodyProof = this.withBinding(
