@@ -15,6 +15,7 @@ import {
   ContextMenuTrigger,
 } from "@/shared/components/ui/context-menu.tsx";
 import {JudgementSegments} from "@/features/proof-tree/components/proof-tree-using-css/JudgementSegments.tsx";
+import {ExpandAllMenuItems, refKindsIn} from "@/features/proof-tree/components/proof-tree-using-css/ExpandAllMenu.tsx";
 
 interface ConclusionCenterProps {
   isItLeaf: string;
@@ -35,6 +36,7 @@ export const Conclusion = (props: ConclusionCenterProps) => {
   const segments = props.skeletonSegments ?? props.node.judgementSegments;
   const hasSegments = !!segments;
   const hasExpandableGamma = !hasSegments && !!props.node.judgementFull;
+  const refKinds = refKindsIn({...props.node, children: undefined});
   const hasContextMenu = containsError || hasExpandableGamma;
   const [gammaExpanded, setGammaExpanded] = useState(false);
 
@@ -134,6 +136,8 @@ export const Conclusion = (props: ConclusionCenterProps) => {
               {gammaExpanded ? t("proofTreeCanvas.collapseContext") : t("proofTreeCanvas.expandContext")}
             </ContextMenuItem>
           )}
+          {refKinds.length > 0 && <ContextMenuSeparator/>}
+          <ExpandAllMenuItems kinds={refKinds}/>
         </ContextMenuContent>
       </ContextMenu>
     );

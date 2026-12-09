@@ -721,7 +721,15 @@
     "restart": "Почати заново з цільового судження",
     "stepCount": "Крок {{step}} / {{total}}",
     "expandContext": "Розгорнути контекст",
-    "collapseContext": "Згорнути контекст"
+    "collapseContext": "Згорнути контекст",
+    "expandAll": {
+      "gamma": "Розгорнути всі Γ",
+      "constraints": "Розгорнути всі C"
+    },
+    "collapseAll": {
+      "gamma": "Згорнути всі Γ",
+      "constraints": "Згорнути всі C"
+    }
   },
   "proofBuilder": {
     "emptyNeedsTerm": "Спершу введіть коректний вираз — «Практика» потребує виразу, який уже проходить перевірку типів.",

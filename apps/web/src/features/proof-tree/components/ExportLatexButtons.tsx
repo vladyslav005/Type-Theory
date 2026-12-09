@@ -3,7 +3,7 @@ import {signalTour} from "@/features/tour/tourSignals.ts";
 import {useTranslation} from "react-i18next";
 import {Copy, Download, Eye, FileText} from "lucide-react";
 import {toast} from "sonner";
-import type {TexTree} from "@vladyslav005/tt-core";
+import type {RefKind, TexTree} from "@vladyslav005/tt-core";
 import {texTreeToEbproofDocument} from "@vladyslav005/tt-core";
 import {useTexRefExpansion} from "@/features/proof-tree/components/proof-tree-using-css/TexRefExpansionContext.tsx";
 import {downloadTextFile} from "@/shared/lib/downloadTextFile.ts";
@@ -29,7 +29,7 @@ interface ExportLatexButtonsProps {
   // Takes the currently-expanded key set so a caller building a TexTree from
   // something other than a plain proof (e.g. Build & Check's student tree)
   // can resolve its own Γ/def toggles the same way the shared renderer does.
-  buildTree: (expandedKeys: ReadonlySet<string>) => TexTree;
+  buildTree: (expandedKeys: ReadonlySet<string>, expandAll: ReadonlySet<RefKind>) => TexTree;
   filename: string;
 }
 
@@ -37,10 +37,10 @@ interface ExportLatexButtonsProps {
 // exported, so its expand/collapse snapshot matches what's on screen.
 export function ExportLatexButtons({buildTree, filename}: ExportLatexButtonsProps) {
   const {t} = useTranslation();
-  const {expandedKeys} = useTexRefExpansion();
+  const {expandedKeys, expandAll} = useTexRefExpansion();
   const [previewOpen, setPreviewOpen] = useState(false);
 
-  const buildDocument = () => texTreeToEbproofDocument(buildTree(expandedKeys), {expandedKeys});
+  const buildDocument = () => texTreeToEbproofDocument(buildTree(expandedKeys, expandAll), {expandedKeys, expandAll});
 
   const copy = async () => {
     try {

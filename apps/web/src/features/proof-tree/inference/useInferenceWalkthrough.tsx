@@ -10,7 +10,7 @@ import type {WalkControl} from "@/features/proof-tree/components/ProofTreeCanvas
 function constraintRecipe(node: TexTree): string {
   const ref = [...(node.judgementSegments ?? [])].reverse().find((segment) => segment.kind === "ref");
   const entry = ref?.kind === "ref" && ref.key.startsWith("C") ? node.registry?.[ref.key] : undefined;
-  return entry ? entry.fullTex : "C = \\emptyset";
+  return entry ? entry.recipeTex ?? entry.fullTex : "C = \\emptyset";
 }
 
 export interface InferenceWalkthrough {

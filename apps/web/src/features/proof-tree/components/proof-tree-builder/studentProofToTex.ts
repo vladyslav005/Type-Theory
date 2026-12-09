@@ -3,7 +3,7 @@ import type {Type} from "@vladyslav005/tt-core";
 import {reboundNames} from "@/shared/ui-state/studentProof.ts";
 import type {StudentProofNode} from "@/shared/ui-state/studentProof.ts";
 import type {GammaRegistry} from "@vladyslav005/tt-core";
-import type {ExportTree} from "@vladyslav005/tt-core";
+import type {ExportTree, RefKind} from "@vladyslav005/tt-core";
 import {TexMapper} from "@vladyslav005/tt-core";
 import {gammaRefTex} from "@/features/proof-tree/components/proof-tree-builder/ConclusionBuilder.tsx";
 import {variableMembershipJudgement} from "@/features/proof-tree/components/proof-tree-builder/variableMembership.ts";
@@ -17,6 +17,7 @@ export interface StudentExportOptions {
   // segment-index scheme the automatic/logic trees use, since a builder
   // node's judgement is one hand-assembled string, not a TexSegment[].
   expandedKeys: ReadonlySet<string>;
+  expandAll?: ReadonlySet<RefKind>;
   highlightMistakes: boolean;
 }
 
@@ -41,7 +42,7 @@ export function studentNodeToExportTree(
   const isLocalVar = hasChosenRule && isVarRule(answerNode.rule) && answerNode.premises.length === 0;
 
   const gammaKey = `${studentNode.id}:gamma`;
-  const gammaExpanded = opts.expandedKeys.has(gammaKey);
+  const gammaExpanded = (opts.expandAll?.has("gamma") ?? false) !== opts.expandedKeys.has(gammaKey);
 
   const termTex = TexMapper.termToTex(answerNode.term);
   const rhsTex = studentNode.writtenType ? TexMapper.typeToTex(studentNode.writtenType) : "?";

@@ -721,7 +721,15 @@
     "restart": "Začať znova od koreňa stromu",
     "stepCount": "Krok {{step}} / {{total}}",
     "expandContext": "Rozbaliť kontext",
-    "collapseContext": "Zbaliť kontext"
+    "collapseContext": "Zbaliť kontext",
+    "expandAll": {
+      "gamma": "Rozbaliť všetky Γ",
+      "constraints": "Rozbaliť všetky C"
+    },
+    "collapseAll": {
+      "gamma": "Zbaliť všetky Γ",
+      "constraints": "Zbaliť všetky C"
+    }
   },
   "proofBuilder": {
     "emptyNeedsTerm": "Najprv napíšte platný výraz — Precvičovanie potrebuje výraz, ktorý už prejde typovou kontrolou.",

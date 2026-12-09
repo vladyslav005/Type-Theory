@@ -9,6 +9,7 @@ import {buildGammaRegistry} from "@/features/proof-tree/components/proof-tree-bu
 import {studentNodeToExportTree} from "@/features/proof-tree/components/proof-tree-builder/studentProofToTex.ts";
 import {GammaRegistry} from "@vladyslav005/tt-core";
 import {TexRefExpansionProvider} from "@/features/proof-tree/components/proof-tree-using-css/TexRefExpansionContext.tsx";
+import {ExpandAllContextMenu} from "@/features/proof-tree/components/proof-tree-using-css/ExpandAllMenu.tsx";
 import {ExportLatexButtons} from "@/features/proof-tree/components/ExportLatexButtons.tsx";
 import {Button} from "@/shared/components/ui/button.tsx";
 import {cn, safeJsonStringify} from "@/shared/lib/utils.ts";
@@ -139,12 +140,12 @@ export function ProofTreeBuilder({toolbarTarget}: {toolbarTarget?: HTMLElement |
             <TexRefExpansionProvider key={answerKey.id ?? "none"}>
               <div className="absolute top-4 right-4 z-10 flex gap-2">
                 <ExportLatexButtons
-                  buildTree={(expandedKeys) => studentNodeToExportTree(
+                  buildTree={(expandedKeys, expandAll) => studentNodeToExportTree(
                     studentTree,
                     answerKey,
                     answerKey.gamma,
                     registry,
-                    {expandedKeys, highlightMistakes: true},
+                    {expandedKeys, expandAll, highlightMistakes: true},
                   )}
                   filename="proof-tree-builder.tex"
                 />
@@ -180,20 +181,22 @@ export function ProofTreeBuilder({toolbarTarget}: {toolbarTarget?: HTMLElement |
                 </Tip>
               </div>
 
-              <TransformComponent
-                wrapperClass="!w-full !h-full"
-                contentClass="!w-full !h-full !flex !items-center !justify-center"
-                wrapperStyle={{width: "100%", height: "100%", overflow: "hidden"}}
-              >
-                <div className="flex items-center justify-center p-6">
-                  <ProofTreeBuilderNode
-                    studentNode={studentTree}
-                    answerNode={answerKey}
-                    parentGamma={answerKey.gamma}
-                    registry={registry}
-                  />
-                </div>
-              </TransformComponent>
+              <ExpandAllContextMenu kinds={Object.keys(registry.registry).length > 0 ? ["gamma"] : []}>
+                <TransformComponent
+                  wrapperClass="!w-full !h-full"
+                  contentClass="!w-full !h-full !flex !items-center !justify-center"
+                  wrapperStyle={{width: "100%", height: "100%", overflow: "hidden"}}
+                >
+                  <div className="flex items-center justify-center p-6">
+                    <ProofTreeBuilderNode
+                      studentNode={studentTree}
+                      answerNode={answerKey}
+                      parentGamma={answerKey.gamma}
+                      registry={registry}
+                    />
+                  </div>
+                </TransformComponent>
+              </ExpandAllContextMenu>
             </TexRefExpansionProvider>
           )}
         </TransformWrapper>

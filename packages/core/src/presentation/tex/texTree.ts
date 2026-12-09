@@ -9,7 +9,29 @@ export type TexSegment =
 // A numbered Γ_n/C_n label plus the "recipe" explaining how it was built (e.g. Γ_2 = Γ_1 ∪ {id : T}).
 export interface TexRegistryEntry {
   shortTex: string
+  // The whole set written out, e.g. Γ_2 = {x : Nat, y : Bool}.
   fullTex: string
+  // How the set is built from earlier ones, e.g. Γ_2 = Γ_1 ∪ {y : Bool}.
+  recipeTex?: string
+}
+
+export type RefKind = "gamma" | "constraints";
+
+export function refKind(registryKey: string): RefKind | undefined {
+  if (/^G\d/.test(registryKey)) return "gamma";
+  if (/^C\d/.test(registryKey)) return "constraints";
+  return undefined;
+}
+
+// An occurrence is expanded when exactly one of "expand all of its kind" and its own toggle is on.
+export function isRefExpanded(
+  registryKey: string,
+  instanceKey: string,
+  expandedKeys: ReadonlySet<string>,
+  expandAll: ReadonlySet<RefKind> = new Set(),
+): boolean {
+  const kind = refKind(registryKey);
+  return (kind !== undefined && expandAll.has(kind)) !== expandedKeys.has(instanceKey);
 }
 
 export interface TexTree {

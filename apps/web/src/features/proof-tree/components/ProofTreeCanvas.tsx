@@ -9,6 +9,7 @@ import {TexRefExpansionProvider} from "@/features/proof-tree/components/proof-tr
 import {StepBuildProvider} from "@/features/proof-tree/components/proof-tree-using-css/StepBuildContext.tsx";
 import {useStepBuild} from "@/features/proof-tree/hooks/useStepBuild.ts";
 import {ExportLatexButtons} from "@/features/proof-tree/components/ExportLatexButtons.tsx";
+import {ExpandAllContextMenu, refKindsIn} from "@/features/proof-tree/components/proof-tree-using-css/ExpandAllMenu.tsx";
 import type {TexTree} from "@vladyslav005/tt-core";
 import type {SourcePosition} from "@vladyslav005/tt-core";
 import type {NodeMode} from "@/features/proof-tree/inference/walkthrough.ts";
@@ -52,6 +53,7 @@ function ProofTreeCanvasView({texTree, treeKey, stepByStep = false, exportFilena
   const {t} = useTranslation();
   const {isRevealed, step, total, canGoNext, canGoPrev, goNext, goPrev, reset} =
     useStepBuild(texTree, treeKey, stepByStep);
+  const refKinds = useMemo(() => refKindsIn(texTree), [texTree]);
 
   return (
     <div className="flex-1 w-full relative rounded-b-xl bg-muted/30 border overflow-hidden">
@@ -181,17 +183,19 @@ function ProofTreeCanvasView({texTree, treeKey, stepByStep = false, exportFilena
               </div>
             )}
 
-            <TransformComponent
-              wrapperClass="!w-full !h-full"
-              contentClass="!w-full !h-full !flex !items-center !justify-center"
-              wrapperStyle={{width: '100%', height: '100%', overflow: 'hidden'}}
-            >
-              <div className="flex items-center justify-center p-6">
-                <StepBuildProvider value={{enabled: stepByStep && !walkControl, isRevealed, modeOf: walkControl?.modeOf}}>
-                  <ProofTreeComponentUsingCss node={texTree} onNodeHover={onNodeHover} highlightedNodeIds={highlightedNodeIds}/>
-                </StepBuildProvider>
-              </div>
-            </TransformComponent>
+            <ExpandAllContextMenu kinds={refKinds}>
+              <TransformComponent
+                wrapperClass="!w-full !h-full"
+                contentClass="!w-full !h-full !flex !items-center !justify-center"
+                wrapperStyle={{width: '100%', height: '100%', overflow: 'hidden'}}
+              >
+                <div className="flex items-center justify-center p-6">
+                  <StepBuildProvider value={{enabled: stepByStep && !walkControl, isRevealed, modeOf: walkControl?.modeOf}}>
+                    <ProofTreeComponentUsingCss node={texTree} onNodeHover={onNodeHover} highlightedNodeIds={highlightedNodeIds}/>
+                  </StepBuildProvider>
+                </div>
+              </TransformComponent>
+            </ExpandAllContextMenu>
           </TexRefExpansionProvider>
         )}
       </TransformWrapper>

@@ -14,7 +14,7 @@ interface JudgementSegmentsProps {
 // fragments don't share a baseline). Each Γ_n/C_n reference is wrapped in
 // \href{i}{...}, clickable in place and toggled per occurrence.
 export function JudgementSegments({segments, registry, nodeId, className}: JudgementSegmentsProps) {
-  const {isExpanded, toggle} = useTexRefExpansion();
+  const {isRefExpanded, toggle} = useTexRefExpansion();
 
   const instanceKey = (index: number) => `${nodeId}:${index}`;
 
@@ -27,7 +27,7 @@ export function JudgementSegments({segments, registry, nodeId, className}: Judge
       if (!entry) {
         return "";
       }
-      const content = isExpanded(instanceKey(index)) ? entry.fullTex : entry.shortTex;
+      const content = isRefExpanded(instanceKey(index), segment.key) ? entry.fullTex : entry.shortTex;
       return `\\href{${index}}{${content}}`;
     })
     .join("");

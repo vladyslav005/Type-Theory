@@ -713,7 +713,15 @@
     "restart": "Restart from the goal judgement",
     "stepCount": "Step {{step}} / {{total}}",
     "expandContext": "Expand context",
-    "collapseContext": "Collapse context"
+    "collapseContext": "Collapse context",
+    "expandAll": {
+      "gamma": "Expand all Γ",
+      "constraints": "Expand all C"
+    },
+    "collapseAll": {
+      "gamma": "Collapse all Γ",
+      "constraints": "Collapse all C"
+    }
   },
   "proofBuilder": {
     "emptyNeedsTerm": "Type a valid expression first — Practice needs a term that already type-checks.",

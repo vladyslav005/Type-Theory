@@ -64,7 +64,8 @@ export function ConclusionBuilder({studentNode, answerNode, parentGamma, registr
   const {t} = useTranslation();
   const dispatch = useAppDispatch();
   const enabledTheories = useAppSelector((state) => state.term.enabledTheories);
-  const {isExpanded, toggle} = useTexRefExpansion();
+  const {expandAll, isExpanded, toggle} = useTexRefExpansion();
+  const gammaOpen = (key: string) => expandAll.has("gamma") !== isExpanded(key);
   const [openEditor, setOpenEditor] = useState<EditorKind>(null);
   const [typeDraft, setTypeDraft] = useState<DraftType | null>(null);
   const [bindingName, setBindingName] = useState("");
@@ -108,7 +109,7 @@ export function ConclusionBuilder({studentNode, answerNode, parentGamma, registr
 
   const parentGammaRef = registry.refFor(parentGamma);
   const parentGammaTex = parentGammaRef
-    ? `\\href{gamma}{${isExpanded(gammaKey) ? parentGammaRef.fullTex : parentGammaRef.shortTex}}`
+    ? `\\href{gamma}{${gammaOpen(gammaKey) ? parentGammaRef.fullTex : parentGammaRef.shortTex}}`
     : null;
   const bindingSetTex = `\\{\\href{context}{${bindingTex}}\\}`;
   const rebound = reboundNames(studentNode.writtenBindings, parentGamma);
@@ -118,7 +119,7 @@ export function ConclusionBuilder({studentNode, answerNode, parentGamma, registr
 
   const gammaSegment = studentNode.requiresContextBuild
     ? (baseGammaTex ? `${baseGammaTex} \\cup ${bindingSetTex}` : bindingSetTex)
-    : gammaRefTex(answerNode.gamma, registry, isExpanded(gammaKey), "gamma");
+    : gammaRefTex(answerNode.gamma, registry, gammaOpen(gammaKey), "gamma");
 
   const constraintsTex = markTex(studentNode.writtenConstraints === undefined
     ? "?"

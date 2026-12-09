@@ -114,6 +114,15 @@ export class LetPolymorphismTexMapper {
       return existing;
     }
 
+    // A node whose set didn't change (e.g. CT-Abs) keeps the number of the set it passes on.
+    const literal = LetPolymorphismTexMapper.constraintSetLiteral(node.constraints);
+    for (const [constraints, registration] of this.constraintsByRef) {
+      if (LetPolymorphismTexMapper.constraintSetLiteral(constraints) === literal) {
+        this.constraintsByRef.set(node.constraints, registration);
+        return registration;
+      }
+    }
+
     const covered = new Set<Constraint>();
     const parts: string[] = [];
 
@@ -138,14 +147,19 @@ export class LetPolymorphismTexMapper {
       parts.push(LetPolymorphismTexMapper.constraintSetLiteral(newOnes));
     }
 
-    const index = this.constraintsByRef.size + 1;
+    const index = new Set(this.constraintsByRef.values()).size + 1;
     const key = `C${index}`;
     const shortTex = `C_{${index}}`;
     const recipe = parts.length > 0 ? parts.join(" \\cup ") : "\\emptyset";
 
-    const registration: SetRegistration = {key, shortTex, fullTex: `${shortTex} = ${recipe}`};
+    const registration: SetRegistration = {
+      key,
+      shortTex,
+      fullTex: `${shortTex} = ${literal}`,
+      recipeTex: `${shortTex} = ${recipe}`,
+    };
     this.constraintsByRef.set(node.constraints, registration);
-    this.registry[key] = {shortTex: registration.shortTex, fullTex: registration.fullTex};
+    this.registry[key] = {shortTex: registration.shortTex, fullTex: registration.fullTex, recipeTex: registration.recipeTex};
     return registration;
   }
 

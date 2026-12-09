@@ -7,6 +7,7 @@ export interface SetRegistration {
   key: string;
   shortTex: string;
   fullTex: string;
+  recipeTex: string;
   // Set only when this Γ rebinds a name already present in its parent (shadowing) — the UI
   // surfaces this as a hover tooltip, since the underlined recipe entry alone is easy to miss.
   shadowTooltip?: string;
@@ -92,9 +93,10 @@ export class GammaRegistry {
       ? reboundEntries.map(([name, t]) => `${name} : ${entryToTex(t)} shadows the earlier ${name} : ${parentValues.get(name)}`).join("; ")
       : undefined;
 
-    const registration: SetRegistration = {key, shortTex, fullTex: `${shortTex} = ${recipe}`, shadowTooltip};
+    const flat = `\\{ ${entries.map(([name, t]) => `${name} : ${entryToTex(t)}`).join(", ")} \\}`;
+    const registration: SetRegistration = {key, shortTex, fullTex: `${shortTex} = ${flat}`, recipeTex: `${shortTex} = ${recipe}`, shadowTooltip};
     this.bySignature.set(signature, registration);
-    this.registry[key] = {shortTex: registration.shortTex, fullTex: registration.fullTex};
+    this.registry[key] = {shortTex: registration.shortTex, fullTex: registration.fullTex, recipeTex: registration.recipeTex};
     return registration;
   }
 

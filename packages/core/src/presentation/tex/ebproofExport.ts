@@ -1,4 +1,4 @@
-import type {TexTree} from "@/presentation/tex/texTree.ts";
+import {isRefExpanded, type RefKind, type TexTree} from "@/presentation/tex/texTree.ts";
 import {SYNTAX_DEF_RULE} from "@/presentation/tex/syntaxDerivation.ts";
 
 // A TexTree plus one export-only concern: Build & Check's correctness
@@ -13,6 +13,7 @@ export interface ExportOptions {
   // Check node's Γ toggle (matches ConclusionBuilder's gammaKey). One flat
   // set because all three key shapes are mutually exclusive by construction.
   expandedKeys: ReadonlySet<string>;
+  expandAll?: ReadonlySet<RefKind>;
 }
 
 const DEF_RULES = new Set(["T-Def", "CT-Def", "Lemma", SYNTAX_DEF_RULE]);
@@ -64,7 +65,7 @@ function resolveJudgement(node: TexTree, opts: ExportOptions): string {
       const entry = node.registry?.[segment.key];
       if (!entry) return "";
       const key = `${node.id ?? ""}:${index}`;
-      return opts.expandedKeys.has(key) ? entry.fullTex : entry.shortTex;
+      return isRefExpanded(segment.key, key, opts.expandedKeys, opts.expandAll) ? entry.fullTex : entry.shortTex;
     })
     .join("");
 }
