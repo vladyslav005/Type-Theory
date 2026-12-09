@@ -23,6 +23,16 @@ export function findTermById(root: unknown, id: string): Term | undefined {
 
 const extend = (env: Rename, from: string, to: string): Rename => new Map(env).set(from, to);
 
+// succ of a numeral is that numeral's successor written out (a value, not a step): `succ 0` and `1` are the same term.
+function numeralValue(node: Record<string, unknown>): number | undefined {
+  if (node.kind === "Lit" && typeof node.value === "string" && /^\d+$/.test(node.value)) return Number(node.value);
+  if (node.kind === "Succ" && node.term && typeof node.term === "object") {
+    const inner = numeralValue(node.term as Record<string, unknown>);
+    return inner === undefined ? undefined : inner + 1;
+  }
+  return undefined;
+}
+
 // ignores types and bound-variable names: substitution may rename binders to avoid capture
 export function termsAlphaEqual(a: Term, b: Term): boolean {
   return equal(a, b, new Map(), new Map());
@@ -39,6 +49,9 @@ function equal(a: unknown, b: unknown, ab: Rename, ba: Rename): boolean {
   const x = a as Record<string, unknown>;
   const y = b as Record<string, unknown>;
   if (typeof x.kind === "string" && TYPE_KINDS.has(x.kind)) return true;
+  const nx = numeralValue(x);
+  const ny = numeralValue(y);
+  if (nx !== undefined || ny !== undefined) return nx === ny;
   if (x.kind !== y.kind) return false;
 
   switch (x.kind) {
@@ -136,4 +149,34 @@ export function markSubterm(root: Term, target: Term, print: (term: Term) => str
     return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, k === "pos" ? v : replace(v)]));
   };
   return print(replace(root) as Term);
+}
+
+const UNFOLD_ROUNDS = 4;
+
+// Replaces defined names by their definitions (a few rounds, so recursive definitions stay finite).
+export function unfoldNames(root: Term, scope: Record<string, Term>): Term {
+  let current = root;
+  for (let round = 0; round < UNFOLD_ROUNDS; round += 1) {
+    let changed = false;
+    const walk = (node: unknown, bound: ReadonlySet<string>): unknown => {
+      if (typeof node !== "object" || node === null) return node;
+      if (Array.isArray(node)) return node.map((item) => walk(item, bound));
+      const candidate = node as {kind?: unknown; name?: unknown; param?: unknown};
+      if (candidate.kind === "Var" && typeof candidate.name === "string" && !bound.has(candidate.name) && scope[candidate.name]) {
+        changed = true;
+        return scope[candidate.name];
+      }
+      const inner = candidate.kind === "Abs" && typeof candidate.param === "string" ? new Set(bound).add(candidate.param) : bound;
+      return Object.fromEntries(Object.entries(node).map(([key, value]) => [key, key === "pos" ? value : walk(value, inner)]));
+    };
+    current = walk(current, new Set()) as Term;
+    if (!changed) break;
+  }
+  return current;
+}
+
+// The evaluator replaces a name by its definition as soon as it reaches it; a step that keeps the name is the same step.
+export function sameStep(written: Term, option: Term, scope: Record<string, Term>): boolean {
+  if (termsAlphaEqual(written, option)) return true;
+  return Object.keys(scope).length > 0 && termsAlphaEqual(unfoldNames(written, scope), unfoldNames(option, scope));
 }

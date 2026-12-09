@@ -1239,7 +1239,7 @@
         },
         "check": {
           "title": "Ďalší krok, kontrola, pohyb",
-          "body": "„Pridať krok“ (Enter) uloží, čo ste napísali, správne či nie, a otvorí ďalší krok. „Skontrolovať krok“ je nepovinná nápoveda, ktorá povie, kde je krok mimo, bez odpovede. „Krok späť“ alebo kliknutie na skorší krok vás tam presunie; zmeňte ho a stlačte „Uložiť krok“ — kroky za ním zostanú."
+          "body": "„Pridať krok“ (Enter) uloží, čo ste napísali, správne či nie, a otvorí ďalší krok. „Skontrolovať krok“ je nepovinná nápoveda, ktorá povie, kde je krok mimo, bez odpovede. „Krok späť“ alebo kliknutie na skorší krok vás tam presunie; zmeňte ho a stlačte „Uložiť krok“ — kroky za ním zostanú. „Zmazať krok“ odstráni krok, ktorý práve upravujete; kroky za ním zostanú."
         },
         "finish": {
           "title": "Dokončite a porovnajte",
@@ -1302,7 +1302,8 @@
       "goTo": "Prejsť na tento krok a pozrieť si ho alebo zmeniť — ďalšie kroky zostanú",
       "insertHovered": "Kliknutím na podčiarknuté meno zobrazíte jeho definíciu. Nastavte myš na ľubovoľnú časť a stlačte Alt+I (⌥I na Macu) — vloží sa do odpovede, aj počas písania.",
       "reopen": "Znova otvoriť vyhodnotenie a pokračovať",
-      "normalForm": "Dokončiť tu: v poslednom terme už nie je žiadny redex. Až potom sa vaše kroky porovnajú s riešením."
+      "normalForm": "Dokončiť tu: v poslednom terme už nie je žiadny redex. Až potom sa vaše kroky porovnajú s riešením.",
+      "delete": "Odstráni tento krok; kroky za ním zostanú"
     },
     "instructionAny": "Urobte jeden krok redukcie: napíšte celý term, ktorý dostanete po zredukovaní jedného redexu — ktorého, to je na vás, poradie nie je predpísané. Kliknutím na podčiarknuté meno v terme zobrazíte jeho definíciu; nastavte myš na časť termu a stlačte Alt+I, aby sa vložila do odpovede.",
     "itIsNormalForm": "Dokončiť: je v normálnej forme",
@@ -1310,7 +1311,8 @@
     "youSaidNormalForm": "Povedali ste, že výsledný term je v normálnej forme —",
     "allowSkipping": "Preskakovať kroky",
     "allowSkippingTip": "Prijímať odpovede, ktoré preskakujú kroky.",
-    "shortcut": "preskočené"
+    "shortcut": "preskočené",
+    "deleteStep": "Zmazať krok"
   },
   "lectureWidgets": {
     "tryStrategies": "Vyskúšajte — redukčné stratégie",

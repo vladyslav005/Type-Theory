@@ -1216,7 +1216,7 @@
         },
         "check": {
           "title": "Next, check, move around",
-          "body": "“Add step” (Enter) saves what you wrote, right or wrong, and opens the next step. “Check step” is an optional hint that says where a step is off, without the answer. “Step back” or clicking an earlier step takes you there; change it and press “Save step” — the steps after it stay."
+          "body": "“Add step” (Enter) saves what you wrote, right or wrong, and opens the next step. “Check step” is an optional hint that says where a step is off, without the answer. “Step back” or clicking an earlier step takes you there; change it and press “Save step” — the steps after it stay. “Delete step” removes the step you are editing; the steps after it stay."
         },
         "finish": {
           "title": "Finish and compare",
@@ -1269,7 +1269,8 @@
       "goTo": "Go to this step to look at it or change it — later steps stay",
       "insertHovered": "Click an underlined name to see its definition. Hover any part and press Alt+I (⌥I on Mac) to insert it into your answer — also while typing.",
       "reopen": "Reopen the evaluation to keep working on it",
-      "normalForm": "Finish here: no redex is left anywhere in the last term. Only then are your steps compared with the solution."
+      "normalForm": "Finish here: no redex is left anywhere in the last term. Only then are your steps compared with the solution.",
+      "delete": "Remove this step; the steps after it stay"
     },
     "instructionAny": "Do one reduction step: write the whole term you get after reducing one redex — you choose which, the order is up to you. Click an underlined name in the term to see its definition; hover a part and press Alt+I to insert it into your answer.",
     "itIsNormalForm": "Finish: it's in normal form",
@@ -1277,7 +1278,8 @@
     "youSaidNormalForm": "You said the final term is in normal form —",
     "allowSkipping": "Skip steps",
     "allowSkippingTip": "Accept answers that skip steps.",
-    "shortcut": "skipped"
+    "shortcut": "skipped",
+    "deleteStep": "Delete step"
   },
   "lectureWidgets": {
     "tryStrategies": "Try it — reduction strategies",

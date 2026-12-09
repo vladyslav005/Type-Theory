@@ -1,6 +1,6 @@
 import {memo, useEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import {useTranslation} from "react-i18next";
-import {ArrowDown, ArrowRight, Equal, CheckCircle2, CircleX, Eye, EyeOff, Flag, Lightbulb, RotateCcw, Undo2} from "lucide-react";
+import {ArrowDown, ArrowRight, Equal, CheckCircle2, CircleX, Eye, EyeOff, Flag, Lightbulb, RotateCcw, Trash2, Undo2} from "lucide-react";
 import {AnimatePresence, motion} from "framer-motion";
 import {createPortal} from "react-dom";
 import type {EvaluationResult, Program, ReductionStep, Term, Type} from "@vladyslav005/tt-core";
@@ -12,7 +12,7 @@ import {cn} from "@/shared/lib/utils.ts";
 import {ManualParseError, parseTermProgram, termKey} from "@/shared/lib/manualParse.ts";
 import {LabEditor, type LabEditorHandle} from "@/features/docs/labs/components/LabEditor.tsx";
 import {foldUnfoldings, TermPickProvider, TermView, TypeAliasesContext, UnfoldProvider} from "@/features/evaluation/components/EvaluationStepsViewer.tsx";
-import {findTermById, firstDifference, markSubterm, termsAlphaEqual} from "@/features/evaluation/practice/termCompare.ts";
+import {findTermById, firstDifference, markSubterm, sameStep, termsAlphaEqual} from "@/features/evaluation/practice/termCompare.ts";
 import {NodeFeedback} from "@/features/proof-tree/feedback/NodeFeedback.tsx";
 import type {FeedbackMessage} from "@/features/proof-tree/feedback/feedback.ts";
 import {setEvaluationPracticeSnapshot} from "@/shared/lib/studentWorkSnapshot.ts";
@@ -57,8 +57,6 @@ interface Position {
 
 // Replacing a name with its definition isn't a computation step, so a student may skip it.
 const isDefinitionStep = (step: ReductionStep) => step.rule === "definition";
-const accepts = (position: Position | undefined, term: Term) => !!position && position.accepted.some((option) => termsAlphaEqual(term, option));
-
 type Ending = "value" | "stuck";
 
 const STRATEGIES = [EvaluationStrategy.CALL_BY_VALUE, EvaluationStrategy.CALL_BY_NAME, EvaluationStrategy.NORMAL];
@@ -74,6 +72,10 @@ const NORMALIZE_STEPS = 3000;
 const NORMALIZE_LIMITS = {maximumTermSize: 2000, timeLimitMs: 2000};
 // Normal forms by term text per evaluation, so re-judging every row on each render stays cheap; null = none within the budget.
 const NORMAL_FORMS = new WeakMap<object, Map<string, Term | null>>();
+// A shortcut off the strategy's path must be reachable by reductions in some order, searched this far.
+const SHORTCUT_DEPTH = 8;
+const SHORTCUT_NODES = 200;
+const SHORTCUTS = new WeakMap<object, Map<string, boolean>>();
 
 const message = (code: string, params?: FeedbackMessage["params"]): FeedbackMessage => ({code: `evalPractice.msg.${code}`, params});
 
@@ -81,6 +83,21 @@ const GUIDE_STEPS = ["read", "write", "insert", "check", "finish"];
 
 
 const defaultParse = (text: string) => parseTermProgram(text).term;
+
+// Variables free in the task's term (only λ counts as a binder here, so let/case names are treated as free too).
+function freeNames(root: Term): Set<string> {
+  const free = new Set<string>();
+  const walk = (node: unknown, bound: ReadonlySet<string>) => {
+    if (typeof node !== "object" || node === null) return;
+    if (Array.isArray(node)) return node.forEach((item) => walk(item, bound));
+    const candidate = node as {kind?: unknown; name?: unknown; param?: unknown};
+    if (candidate.kind === "Var" && typeof candidate.name === "string" && !bound.has(candidate.name)) free.add(candidate.name);
+    const inner = candidate.kind === "Abs" && typeof candidate.param === "string" ? new Set(bound).add(candidate.param) : bound;
+    Object.entries(node).forEach(([key, value]) => key !== "pos" && walk(value, inner));
+  };
+  walk(root, new Set());
+  return free;
+}
 
 function replaceNode(root: Term, id: string, replacement: Term): Term {
   const walk = (node: unknown): unknown => {
@@ -114,6 +131,10 @@ function EvaluationPracticeView({evaluation, typeAliases, taskId, strategyMode =
   };
 
   const startTerm: Term = evaluation.steps[0]?.before ?? evaluation.result;
+  // A substituted parameter is remembered as a name the student may write, unless that would capture a free variable of the same name.
+  const startFree = useMemo(() => freeNames(startTerm), [startTerm]);
+  const bindingsOf = (steps: ReductionStep[]) => accumulateBindings(steps, steps.length)
+    .filter((b) => !startFree.has(b.name) && !(b.value.kind === "Var" && b.value.name === b.name));
   // Lab tasks are tracked per task; practice in the editor is recorded as its own session with the term.
   const session = usePracticeSession("evaluation", termKey(startTerm), strategyMode === "any" ? "any" : strategy);
   const practiceProps = taskId ? {} : session.activityProps;
@@ -150,12 +171,43 @@ function EvaluationPracticeView({evaluation, typeAliases, taskId, strategyMode =
     }
     return cache.get(key)!;
   };
-  // A shortcut: a different term with the same normal form, i.e. reachable by reducing in some order.
+  // A shortcut: a different term reachable from this one by reducing in some order (same normal form is only the quick filter).
   const isShortcut = (position: Position | undefined, term: Term): boolean => {
     if (!allowSkipping || !position || termsAlphaEqual(term, position.before)) return false;
-    const target = normalForm(position.before, position.bindings);
-    const written = target && normalForm(term, position.bindings);
-    return !!target && !!written && termsAlphaEqual(target, written);
+    let cache = SHORTCUTS.get(evaluation.globals);
+    if (!cache) SHORTCUTS.set(evaluation.globals, cache = new Map());
+    const key = `${position.bindings.map((b) => `${b.name}=${termKey(b.value)}`).join(";")}|${termKey(position.before)}|${termKey(term)}`;
+    if (!cache.has(key)) {
+      const target = normalForm(position.before, position.bindings);
+      const written = target && normalForm(term, position.bindings);
+      cache.set(key, !!target && !!written && termsAlphaEqual(target, written) && reachable(position, term));
+    }
+    return cache.get(key)!;
+  };
+  const reachable = (position: Position, term: Term): boolean => {
+    const scope = scopeAt(position.bindings);
+    const seen = new Set([termKey(position.before)]);
+    let frontier = [position.before];
+    for (let depth = 0; depth < SHORTCUT_DEPTH && frontier.length > 0; depth += 1) {
+      const next: Term[] = [];
+      for (const current of frontier) {
+        for (const reduct of allReducts(current, position.bindings)) {
+          if (sameStep(term, reduct, scope)) return true;
+          const reductKey = termKey(reduct);
+          if (seen.has(reductKey) || seen.size >= SHORTCUT_NODES) continue;
+          seen.add(reductKey);
+          next.push(reduct);
+        }
+      }
+      frontier = next;
+    }
+    return false;
+  };
+  const scopeAt = (bindings: Position["bindings"]): Record<string, Term> => ({...evaluation.globals, ...Object.fromEntries(bindings.map((b) => [b.name, b.value]))});
+  const accepts = (position: Position | undefined, term: Term) => {
+    if (!position || termsAlphaEqual(term, position.before)) return false;
+    const scope = scopeAt(position.bindings);
+    return position.accepted.some((option) => sameStep(term, option, scope));
   };
   const valid = (position: Position | undefined, term: Term) => accepts(position, term) || isShortcut(position, term);
 
@@ -203,16 +255,17 @@ function EvaluationPracticeView({evaluation, typeAliases, taskId, strategyMode =
       }
       list.push({before, bindings, expected: ahead[0], accepted, onlyDefinitionsLeft, unfoldings});
       if (i < rows.length) {
-        const matched = accepted.findIndex((option) => termsAlphaEqual(rows[i].term, option));
+        const scope = scopeAt(bindings);
+        const matched = accepted.findIndex((option) => sameStep(rows[i].term, option, scope));
         // A shortcut off the strategy's path carries no known bindings; a wrong step counts as the expected one.
         const offPath = matched === -1 && isShortcut(list[i], rows[i].term);
         const taken = offPath ? [] : ahead.slice(0, Math.max(matched, 0) + 1);
-        bindings = [...bindings, ...accumulateBindings(taken, taken.length)];
+        bindings = [...bindings, ...bindingsOf(taken)];
         before = rows[i].term;
       }
     }
     return list;
-  }, [rows, startTerm, traceFrom, anyOrder, allReducts, allowSkipping]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rows, startTerm, startFree, traceFrom, anyOrder, allReducts, allowSkipping]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const position = positions[Math.min(cursor, rows.length)];
   const atEnd = cursor >= rows.length;
@@ -239,7 +292,7 @@ function EvaluationPracticeView({evaluation, typeAliases, taskId, strategyMode =
         before = rows[i].term;
         bindings = positions[i + 1].bindings;
       } else if (expected) {
-        bindings = [...bindings, ...accumulateBindings([expected], 1)];
+        bindings = [...bindings, ...bindingsOf([expected])];
         before = expected.after;
         afterMistake = true;
       } else {
@@ -288,6 +341,17 @@ function EvaluationPracticeView({evaluation, typeAliases, taskId, strategyMode =
   };
 
   // Saves this step (new or edited) — wrong steps are allowed and only compared at the end; later steps stay.
+  // Later steps stay and are re-judged against the step before the deleted one.
+  const deleteStep = () => {
+    if (cursor >= rows.length) return;
+    setRows(rows.filter((_, i) => i !== cursor));
+    setDrafts((d) => Object.fromEntries(Object.entries(d)
+      .filter(([k]) => Number(k) !== cursor)
+      .map(([k, text]) => [Number(k) > cursor ? String(Number(k) - 1) : k, text])));
+    setEnding(undefined);
+    moveTo(cursor, rows.length - 1);
+  };
+
   const next = () => {
     const text = input.trim();
     if (!text) return;
@@ -528,6 +592,14 @@ function EvaluationPracticeView({evaluation, typeAliases, taskId, strategyMode =
                 </Tip>
               )}
             </>
+          )}
+          {!atEnd && (
+            <Tip label={t("evalPractice.tip.delete")}>
+              <Button size="sm" variant="ghost" className="gap-1 px-2 text-destructive hover:text-destructive" onClick={deleteStep}>
+                <Trash2 className="h-3.5 w-3.5"/>
+                {t("evalPractice.deleteStep")}
+              </Button>
+            </Tip>
           )}
           <Tip label={t("evalPractice.tip.check")}>
             <Button data-tour="eval-check" size="sm" variant="outline" className="gap-1" disabled={!input.trim()} onClick={check}>

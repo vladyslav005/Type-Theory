@@ -173,7 +173,38 @@ export interface Normalized {
 
 export function normalize(program: Program): Normalized {
   const evaluation = evaluator.evaluate(program, EvaluationStrategy.NORMAL);
-  return {result: evaluation.result, evaluation, limit: evaluation.reachedStepLimit};
+  if (evaluation.reachedStepLimit) return {result: evaluation.result, evaluation, limit: true};
+  const expanded = expandDefinitions(program, evaluation.result);
+  return {result: expanded ?? evaluation.result, evaluation, limit: expanded === undefined};
+}
+
+function substituteDefinitions(term: Term, definitions: Map<string, Term>, bound: ReadonlySet<string> = new Set()): Term {
+  switch (term.kind) {
+    case "Var":
+      return !bound.has(term.name) && definitions.has(term.name) ? definitions.get(term.name)! : term;
+    case "Abs":
+      return {...term, body: substituteDefinitions(term.body, definitions, new Set([...bound, term.param]))};
+    case "App":
+      return {...term, func: substituteDefinitions(term.func, definitions, bound), arg: substituteDefinitions(term.arg, definitions, bound)};
+    default:
+      return term;
+  }
+}
+
+// The evaluator stops at a bare definition name (`zero`), so expand any left in the result; undefined if that diverges.
+function expandDefinitions(program: Program, term: Term): Term | undefined {
+  const definitions = new Map<string, Term>();
+  for (const declaration of program.globals) {
+    if (declaration.kind === "FunDecl" || declaration.kind === "VarDecl") definitions.set(declaration.name, declaration.value);
+  }
+  let current = term;
+  for (let round = 0; round < 20; round += 1) {
+    if (![...freeVariables(current)].some((name) => definitions.has(name))) return current;
+    const next = evaluator.evaluate({...program, term: substituteDefinitions(current, definitions)}, EvaluationStrategy.NORMAL);
+    if (next.reachedStepLimit) return undefined;
+    current = next.result;
+  }
+  return undefined;
 }
 
 export function freeVariables(term: Term): Set<string> {

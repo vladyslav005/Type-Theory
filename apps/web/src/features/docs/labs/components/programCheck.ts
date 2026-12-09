@@ -1,9 +1,9 @@
-import {DEFAULT_TYPE_THEORY_CONFIG, EvaluationStrategy, Evaluator, SLTLCTypeChecker, typeToString, type EvaluationResult, type Program, type Term, type Type} from "@vladyslav005/tt-core";
+import {DEFAULT_TYPE_THEORY_CONFIG, EvaluationStrategy, SLTLCTypeChecker, typeToString, type EvaluationResult, type Program, type Term, type Type} from "@vladyslav005/tt-core";
 import {termsAlphaEqual} from "@/features/evaluation/practice/termCompare.ts";
 import {parseProgram, printTerm} from "@/features/docs/labs/typing/labTyping.ts";
-import {DEFAULT_EVALUATION_LIMITS} from "@/shared/ui-state/termSlice.ts";
+import {createLabEvaluator} from "@/features/docs/labs/labLimits.ts";
 
-const evaluator = new Evaluator(DEFAULT_EVALUATION_LIMITS.maxSteps, {maximumTermSize: DEFAULT_EVALUATION_LIMITS.maxTermSize});
+const evaluator = createLabEvaluator();
 const checker = new SLTLCTypeChecker();
 
 export function typeErrors(program: Program): {type?: string; errors: string[]; typeAliases: Record<string, Type>} {

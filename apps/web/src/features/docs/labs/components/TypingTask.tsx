@@ -1,6 +1,6 @@
 import {useCallback, useMemo, useState} from "react";
 import {useTranslation} from "react-i18next";
-import {DEFAULT_TYPE_THEORY_CONFIG, EvaluationStrategy, Evaluator, SLTLCTypeChecker, TexMapper, type ProofTree, type Program, type Term} from "@vladyslav005/tt-core";
+import {DEFAULT_TYPE_THEORY_CONFIG, EvaluationStrategy, SLTLCTypeChecker, TexMapper, type ProofTree, type Program, type Term} from "@vladyslav005/tt-core";
 import {Button} from "@/shared/components/ui/button.tsx";
 import {PanZoomCanvas} from "@/features/proof-tree/components/PanZoomCanvas.tsx";
 import type {SyntaxGoal} from "@/features/proof-tree/components/syntax-builder/syntaxGoal.ts";
@@ -34,10 +34,10 @@ import {
 import {trackTask, useTaskId, useTrackedVerdict} from "@/shared/activity/taskTracking.ts";
 import {clearSavedWork, useSavedState} from "@/shared/activity/savedWork.ts";
 import {FullscreenArea} from "@/shared/components/FullscreenArea.tsx";
-import {DEFAULT_EVALUATION_LIMITS} from "@/shared/ui-state/termSlice.ts";
 import {SolutionSteps} from "@/features/docs/labs/components/SolutionSteps.tsx";
 import {hashOf} from "@/features/docs/labs/components/programCheck.ts";
 import {GuideDialog} from "@/shared/components/GuideDialog.tsx";
+import {createLabEvaluator} from "@/features/docs/labs/labLimits.ts";
 
 export type TypingTaskType = "derivation" | "evaluate";
 // "products" is STLC with let, tuples and records.
@@ -48,7 +48,7 @@ const RULE_SUGGESTIONS: Record<Calculus, readonly string[]> = {nbl: NBL_TYPING_R
 const TYPING_GUIDE = ["root", "premises", "variable", "context", "notation", "check"];
 const EVALUATE_GUIDE = ["program", "define", "apply", "steps"];
 
-const evaluator = new Evaluator(DEFAULT_EVALUATION_LIMITS.maxSteps, {maximumTermSize: DEFAULT_EVALUATION_LIMITS.maxTermSize});
+const evaluator = createLabEvaluator();
 const solutionMapper = new TexMapper();
 
 // `term : Type` — the stated type follows the last " : ", since types never contain one.
@@ -204,7 +204,12 @@ function DerivationRow({id, index, source, context, calculus, listed, askType}: 
     <Row taskId={taskId} index={index} source={listed ? source : undefined} solution={solution}>
       <SolveArea taskId={taskId}>
         {invalid ? (
-          <p className="text-xs text-destructive">{t("labWidgets.cannotRead", {detail: invalid})}</p>
+          <>
+            <p className="text-xs text-destructive">{t("labWidgets.cannotRead", {detail: invalid})}</p>
+            <TaskActions>
+              <Button size="sm" variant="outline" onClick={claimIllTyped}>{t("typingLab.notWellTyped")}</Button>
+            </TaskActions>
+          </>
         ) : (
           <FullscreenArea title={listed ? source : undefined}>
             {({full, button}) => (

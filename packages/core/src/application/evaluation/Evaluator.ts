@@ -28,6 +28,9 @@ export interface EvaluateOptions {
   blackBoxes?: Iterable<string>;
 }
 
+// Values that can never be projected from: a projection on one of these has no step left.
+const PROJECTION_NON_TARGETS = new Set(["Lit", "Abs", "DummyAbstraction", "Tuple", "Record", "Inl", "Inr", "Variant", "Nil", "Cons"]);
+
 export class Evaluator {
   private evaluationSteps: ReductionStep[] = [];
 
@@ -170,12 +173,32 @@ export class Evaluator {
       case "Inl":
       case "Inr":
       case "Ascribe":
-      case "RecordProjection":
       case "Fold":
         return this.findStuckTerm(term.term);
 
-      case "TupleProjection":
-        return this.findStuckTerm(term.tuple);
+      case "RecordProjection": {
+        const inner = this.findStuckTerm(term.term);
+        if (inner) return inner;
+        if (term.term.kind === "Record" && !term.term.fields.some((f) => f.label === term.label)) {
+          return {id: term.id, message: `Evaluation stuck: the record has no field "${term.label}"`};
+        }
+        if (term.term.kind !== "Record" && PROJECTION_NON_TARGETS.has(term.term.kind)) {
+          return {id: term.id, message: `Evaluation stuck: ".${term.label}" needs a record, but got ${new AstPrettyPrinter().printTerm(term.term)}`};
+        }
+        return undefined;
+      }
+
+      case "TupleProjection": {
+        const inner = this.findStuckTerm(term.tuple);
+        if (inner) return inner;
+        if (term.tuple.kind === "Tuple" && !term.tuple.elements[term.index - 1]) {
+          return {id: term.id, message: `Evaluation stuck: the tuple has only ${term.tuple.elements.length} components, so ".${term.index}" does not exist`};
+        }
+        if (term.tuple.kind !== "Tuple" && PROJECTION_NON_TARGETS.has(term.tuple.kind)) {
+          return {id: term.id, message: `Evaluation stuck: ".${term.index}" needs a tuple, but got ${new AstPrettyPrinter().printTerm(term.tuple)}`};
+        }
+        return undefined;
+      }
 
       case "IfCondition": {
         const subterms = [
