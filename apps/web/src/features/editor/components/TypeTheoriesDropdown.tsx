@@ -18,7 +18,7 @@ import {
 } from "@/shared/components/ui/dropdown-menu";
 import { STLC_FEATURES, TYPE_THEORIES, type TypeTheoryId } from "@vladyslav005/tt-core";
 import { useAppDispatch, useAppSelector } from "@/shared/hooks/reduxHooks.ts";
-import { setCurryHoward, setRequireTermType, setStlcFeature, setTheoryEnabled } from "@/shared/ui-state/termSlice.ts";
+import { setCurryHoward, setStlcFeature, setTheoryEnabled } from "@/shared/ui-state/termSlice.ts";
 
 // Simplest first: the bases are listed in the order the course introduces them, STLC last.
 const EXCLUSIVE_THEORY_IDS: TypeTheoryId[] = ["nbl", "untyped", "typedNbl"];
@@ -51,8 +51,6 @@ export function TypeTheoriesDropdown({disabled = false}: TypeTheoriesDropdownPro
   const enabledTheories = useAppSelector((state) => state.term.enabledTheories);
   const curryHoward = useAppSelector((state) => state.term.curryHoward);
   const stlcFeatures = useAppSelector((state) => state.term.stlcFeatures);
-  const requireTermType = useAppSelector((state) => state.term.requireTermType);
-  const termTypeExempt = enabledTheories.typeInference || enabledTheories.letPolymorphism;
   const base: Base = enabledTheories.untyped ? "untyped" : enabledTheories.nbl ? "nbl" : enabledTheories.typedNbl ? "typedNbl" : "stlc";
   const exclusiveTheories = EXCLUSIVE_THEORY_IDS.map((id) => TYPE_THEORIES.find((theory) => theory.id === id)!);
   const addOns = TYPE_THEORIES.filter((theory) => !EXCLUSIVE_THEORY_IDS.includes(theory.id));
@@ -76,22 +74,6 @@ export function TypeTheoriesDropdown({disabled = false}: TypeTheoriesDropdownPro
     if (next === "stlc") EXCLUSIVE_THEORY_IDS.forEach((id) => dispatch(setTheoryEnabled({id, enabled: false})));
     else dispatch(setTheoryEnabled({id: next as TypeTheoryId, enabled: true}));
   };
-
-  const checkingSection = (
-    <>
-      <SectionLabel>{t("extensions.sections.checking")}</SectionLabel>
-      <DropdownMenuCheckboxItem
-        checked={requireTermType && !termTypeExempt}
-        disabled={termTypeExempt}
-        onSelect={(e) => e.preventDefault()}
-        onCheckedChange={(checked) => dispatch(setRequireTermType(checked))}
-        {...describe(t("extensions.requireTermType.description"))}
-      >
-        {t("extensions.requireTermType.label")}
-      </DropdownMenuCheckboxItem>
-      {termTypeExempt && <p className="w-0 min-w-full px-2 pb-1 pl-8 text-[11px] leading-snug text-muted-foreground">{t("extensions.requireTermType.exempt")}</p>}
-    </>
-  );
 
   return (
     <DropdownMenu onOpenChange={(open) => !open && setDescription(undefined)}>
@@ -197,19 +179,6 @@ export function TypeTheoriesDropdown({disabled = false}: TypeTheoriesDropdownPro
                 {t("extensions.curryHoward.label")}
               </DropdownMenuCheckboxItem>
 
-              {checkingSection}
-            </motion.div>
-          )}
-          {base === "typedNbl" && (
-            <motion.div
-              key="typed-nbl-sections"
-              initial={{height: 0, opacity: 0}}
-              animate={{height: "auto", opacity: 1}}
-              exit={{height: 0, opacity: 0}}
-              transition={{duration: 0.2, ease: "easeOut"}}
-              className="overflow-hidden"
-            >
-              {checkingSection}
             </motion.div>
           )}
         </AnimatePresence>
