@@ -89,7 +89,7 @@ export function recursiveGlobals(globals: ReadonlyMap<string, Term>): Set<string
 function programGlobals(program: Program): Map<string, Term> {
   const globals = new Map<string, Term>();
   for (const decl of program.globals) {
-    if (decl.kind === "FunDecl" || decl.kind === "VarDecl") globals.set(decl.name, decl.value);
+    if (decl.kind === "FunDecl" || (decl.kind === "VarDecl" && decl.value?.kind)) globals.set(decl.name, decl.value);
   }
   return globals;
 }

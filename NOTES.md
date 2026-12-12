@@ -6,7 +6,7 @@ Two rounds of answers from the questionnaire: **problems** ("what didn't work / 
 Labs: 1 = nbl, 2 = lambda-church, 3 = recursion-untyped, 4 = typed-nbl-stlc, 5 = let-products,
 6 = sum-types.
 
-Status legend: ✅ fixed in `957318d` · 🟡 fixed, uncommitted · ⬜ open · 🚫 won't do · ❓ unclear / needs repro.
+Status legend: ✅ fixed (`957318d`, `0ca459e`) · 🟡 fixed, uncommitted · ⬜ open · 🚫 won't do · ❓ unclear / needs repro.
 "Mentions" = how many students raised it (roughly).
 
 ---
@@ -19,7 +19,7 @@ Status legend: ✅ fixed in `957318d` · 🟡 fixed, uncommitted · ⬜ open · 
 | A2 | Lab 2, Krok 3: an extra step after normal form can't be removed, task stuck | 1 | ✅ | "Zmazať krok" button |
 | A3 | Lab 3, Úloha 1.3 `times`: official solution fails `f 3 0 = 0` | 1 | ✅ | All 14 define tests in lab 3 pass with the official solutions |
 | A4 | Lab 4, Úloha 1.1, t5: term doesn't parse (doubled `else`), can't answer, counted as wrong | 3 | ✅ | "Nie je správne typovaný" under the parse error; the term matches the course page, left as is |
-| A5 | Lab 6, Úloha 1.1: no step could be made in the two evaluations | 2 | ✅ 🟡 | Steps compared with names unfolded; viewer now prints `case … \|\| inl … \|\| inr …` (was `of … \|`, which didn't parse when copied) |
+| A5 | Lab 6, Úloha 1.1: no step could be made in the two evaluations | 2 | ✅ | Steps compared with names unfolded; viewer now prints `case … \|\| inl … \|\| inr …` (was `of … \|`, which didn't parse when copied) |
 | A6 | Lab 4, Úloha 2.5: can't be done even with the shown solution | 1 | ✅ | `succ 0` = `1` when comparing steps; Apply + all steps replayed: accepted |
 | A7 | "Preskakovať kroky" accepts a non-reduct (`(λ q . q) false` for `and true false`); `<1, true>.3` called normal form though stuck | 1 | ✅ | Reachability search; evaluator reports stuck projections |
 | A8 | Evaluation stops with "term too large" on bigger terms | 1 | ✅ | Lab limits 5000 steps / 5000 nodes / 1 s (`labLimits.ts`). Not reproduced — ask which term |
@@ -28,22 +28,22 @@ Status legend: ✅ fixed in `957318d` · 🟡 fixed, uncommitted · ⬜ open · 
 
 | # | Report | Mentions | Status | Notes |
 |---|---|---|---|---|
-| B1 | AST tree builder (lab 1): literal can't be changed 0 → true/false, double-click on the label does nothing / is undiscoverable | 4 | 🟡 | Pencil button on the selected node + quick `0`/`true`/`false` choices; hint text updated |
-| B2 | Lecture-style tree mode: no way to rename, not clear it's possible only in the card mode — add a hint | 1 | 🟡 | Same pencil; hint mentions it |
-| B3 | Lab tree editor: `else` connected on screen but not in the result, then errors | 1 | 🟡 | `graphToAst` reads a connected `else` |
-| B4 | "Nepripojený uzol" error for an unused node outside the visible canvas | 1 | 🟡 | View zooms out to show the loose nodes on check |
-| B5 | No undo in the tree editor; no way to add a node into a branch | 1 | 🟡 / ⬜ | Typing into a field is now one undo step; adding into a branch not looked at |
-| B6 | Lab 4 derivation editor: canvas relayouts and the first keystrokes are lost | 1 | 🟡 | Plain input takes the keys until Monaco is ready |
-| B7 | Formulas shown as raw LaTeX (lectures, derivations); trees/rules/steps not shown in lectures | 3 | 🟡 / ❓ | MathJax served by the app instead of a CDN. "Nothing shown in lectures" not reproduced |
-| B8 | Language menu doesn't close after choosing, page inactive until Esc | 1 | 🟡 | |
-| B9 | `Bool` offered ~1000 times in autocomplete | 1 | 🟡 | Language set up once, duplicates filtered |
-| B10 | Right part of the editor not responsive — buttons out of view, overlapping text | 1 | 🟡 | Toolbars wrap |
-| B11 | On a laptop the answer field is too low, constant scrolling between task and input | 2 | 🟡 | Task term pinned at the top, practice capped to 75% of the screen height in labs |
-| B12 | Errors point only at 1:1 | 1 | 🟡 partly | Inference errors now point at the argument / subject; other errors not checked |
-| B13 | `\times` / `\cross` / `\x` don't work — can't write a tuple type | 1 | ⬜ | Grammar takes `*` and `×`; add a `\times` shortcut and mention `*` |
-| B14 | Declared-only variables (`g : A -> Nat -> B;`) reach the practice as empty `{}` definitions — `g a` and `a g` compare equal | found in review | ⬜ | Lab 4 tasks with declarations would accept a wrong step |
+| B1 | AST tree builder (lab 1): literal can't be changed 0 → true/false, double-click on the label does nothing / is undiscoverable | 4 | ✅ | Pencil button on the selected node + quick `0`/`true`/`false` choices; hint text updated |
+| B2 | Lecture-style tree mode: no way to rename, not clear it's possible only in the card mode — add a hint | 1 | ✅ | Same pencil; hint mentions it |
+| B3 | Lab tree editor: `else` connected on screen but not in the result, then errors | 1 | ✅ | `graphToAst` reads a connected `else` |
+| B4 | "Nepripojený uzol" error for an unused node outside the visible canvas | 1 | ✅ | View zooms out to show the loose nodes on check |
+| B5 | No undo in the tree editor; no way to add a node into a branch | 1 | ✅ / ⬜ | Typing into a field is now one undo step; adding into a branch not looked at |
+| B6 | Lab 4 derivation editor: canvas relayouts and the first keystrokes are lost | 1 | ✅ | Plain input takes the keys until Monaco is ready |
+| B7 | Formulas shown as raw LaTeX (lectures, derivations); trees/rules/steps not shown in lectures | 3 | ✅ / ❓ | MathJax served by the app instead of a CDN. "Nothing shown in lectures" not reproduced |
+| B8 | Language menu doesn't close after choosing, page inactive until Esc | 1 | ✅ | |
+| B9 | `Bool` offered ~1000 times in autocomplete | 1 | ✅ | Language set up once, duplicates filtered |
+| B10 | Right part of the editor not responsive — buttons out of view, overlapping text | 1 | ✅ | Toolbars wrap |
+| B11 | On a laptop the answer field is too low, constant scrolling between task and input | 2 | ✅ | Task term pinned at the top, practice capped to 75% of the screen height in labs |
+| B12 | Errors point only at 1:1 | 1 | ✅ partly | Inference errors now point at the argument / subject; other errors not checked |
+| B13 | `\times` / `\cross` / `\x` don't work — can't write a tuple type | 1 | 🟡 | `\times`, `\cross`, `\x` → `×` in code editors (suggestion) and derivation fields (typed) |
+| B14 | Declared-only variables (`g : A -> Nat -> B;`) reach the practice as empty `{}` definitions — `g a` and `a g` compare equal | found in review | 🟡 | `Evaluator`/`helperCollapse` skip value-less `VarDecl`s; core rebuilt. All lab solutions and replays still pass |
 | B15 | A long declaration pasted into the program editor splits over lines, only "no viable alternative" | 1 | ❓ | Needs repro |
-| B16 | "Often deleted my worked-out task" | 1 | ⬜ | Likely "Reset" in typing tasks — clears without confirmation |
+| B16 | "Often deleted my worked-out task" | 1 | 🟡 | Every reset that clears an answer asks first: 1st click → "Naozaj vymazať? Kliknite znova", 2nd click within 3 s clears |
 
 ## 3. Error messages and explanations
 
@@ -51,7 +51,7 @@ Status legend: ✅ fixed in `957318d` · 🟡 fixed, uncommitted · ⬜ open · 
 |---|---|---|---|---|
 | C1 | Error messages unclear, don't say what is wrong — add a hint what to fix | 3 | ⬜ | |
 | C2 | Error messages in Slovak | 5 | 🚫 | Decided not to localize errors |
-| C3 | Some tasks report an error, but the solution doesn't explain how it should be | 1 | ⬜ | e.g. "not a term" solution is printed with an empty detail |
+| C3 | Some tasks report an error, but the solution doesn't explain how it should be | 1 | 🟡 partly | "Not a term" solutions say why no rule applies and where the parser stopped (was empty in evaluate tasks). Other solutions not reviewed |
 | C4 | Error in a `case` branch: mark the specific branch | 1 | ⬜ | |
 | C5 | Check intermediate steps; more worked examples step by step | 1 | ⬜ | Practice already has "Skontrolovať krok"; more worked examples = content |
 
@@ -59,7 +59,7 @@ Status legend: ✅ fixed in `957318d` · 🟡 fixed, uncommitted · ⬜ open · 
 
 | # | Suggestion | Mentions | Status | Notes |
 |---|---|---|---|---|
-| N1 | Print terms in the same syntax the editor accepts (`\|\|` instead of `of … \|`) | 2 | 🟡 | Sum `case` fixed; variant `case … of [l=x] ⇒ … \|\| …` still uses `of`, matching the printer |
+| N1 | Print terms in the same syntax the editor accepts (`\|\|` instead of `of … \|`) | 2 | ✅ | Sum `case` fixed; variant `case … of [l=x] ⇒ … \|\| …` still uses `of`, matching the printer |
 | N2 | Keep parentheses around arguments in printed terms | 1 | ⬜ | |
 | N3 | One notation across lectures, editor and labs | 1 | ⬜ | |
 | N4 | How to type λ isn't explained | 1 | ⬜ partly | In the "?" guides (`\lambda`), not in the lab 2 text |
@@ -96,3 +96,35 @@ Status legend: ✅ fixed in `957318d` · 🟡 fixed, uncommitted · ⬜ open · 
   reading notes. One student plans to use it before the exam.
 - Some parts give good feedback and help learning — "once oriented, it went fine".
 - "Nothing to remove."
+
+---
+
+## To test before release
+
+Checked so far only in scripts (lab solutions, step replays) — click through in the browser.
+
+**Already committed (`957318d`, `0ca459e`)**
+- [ ] Lab 2, Krok 3, t5–t7: reduce to `y y` / `x x z` / `z y` → "Dokončiť: je to normálna forma" accepted, no α-rename needed.
+- [ ] Lab 2, Krok 3: save an extra step after the normal form → "Zmazať krok" removes it → finish works.
+- [ ] Lab 3, Úloha 1.3: official `times` solution → 2/2 tests.
+- [ ] Lab 4, Úloha 1.1, t5: "Nie je správne typovaný" → correct, counts as solved.
+- [ ] Lab 4, Úloha 2.5: Apply the example, evaluate, last step written as `g a 1` accepted.
+- [ ] Lab 6, Úloha 1.1: both evaluations finish; `getnat (inr true as Nat + Bool)` accepted as first step; a copied `case … || …` step parses.
+- [ ] Lab 1 tree builder: select node → pencil → rename; literal → `0`/`true`/`false`; connected `else` counts; loose node off-screen → view zooms out on check.
+- [ ] Lab 4 derivation: click a field and type immediately → no lost keys.
+- [ ] Lectures with formulas: no raw LaTeX; also in `npm run build` + `npm run preview` (MathJax files in the build).
+- [ ] Language menu closes after choosing, page stays clickable.
+- [ ] Autocomplete: `Bool` offered once.
+- [ ] Narrow editor panel: toolbars wrap, nothing out of view.
+- [ ] Laptop height: lab evaluation keeps the task term and answer field in view.
+
+**New (uncommitted)**
+- [ ] B14 — Lab 4, Úloha 2.5: a wrong last step `a g (succ 0)` is rejected; `g a (succ 0)` and `g a 1` accepted. The Γ / definitions panel no longer lists `g =`, `a =` with an empty value.
+- [ ] B14 — Lab 4, Úloha 2.1 and 2.7 (declared `g`, `a`, `p`, `v`) still evaluate and finish.
+- [ ] B14 — Main editor: a program with `x : Nat;` declarations evaluates as before.
+- [ ] B16 — Reset in each place: one click only shows "Naozaj vymazať? Kliknite znova" (red), second click clears; waiting 3 s or clicking elsewhere cancels.
+  Places: typing derivation (lab 4–6), typing evaluate (lab 4), NBL tree (lab 1), free/bound marks (lab 2), syntax derivation builder, AST builder (lab 1), "Znova" in the evaluation practice (disabled when empty).
+- [ ] B13 — Program / main editor: type `\times` → suggestion inserts `×`; `λ p : <Nat × Bool> . p.1` parses and type-checks. Also `\cross`, `\x`.
+- [ ] B13 — Derivation field: typing `<Nat \times Bool>` becomes `<Nat × Bool>`; `\xi` is not touched.
+- [ ] C3 — Lab 4, Úloha 1.1, t5 "Zobraziť riešenie": the not-a-term text with the parser's message.
+

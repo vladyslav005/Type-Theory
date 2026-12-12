@@ -29,6 +29,7 @@ const SYMBOLS: [string, string, string][] = [
   ["\\forall", "∀", "Forall"],
   ["\\lambda", "λ", "Lambda"],
   ["\\to", "→", "Arrow"],
+  ["\\times", "×", "Product (tuple type)"],
 ];
 
 export function setUpJudgementLanguage(monaco: any, lambda: {keywords: string[]; tokenizer: {root: unknown[]}}): void {

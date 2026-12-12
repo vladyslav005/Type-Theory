@@ -50,6 +50,8 @@ export class Evaluator {
     for (const declaration of ast.globals) {
       // A typedef has no runtime value — purely type-level.
       if (declaration.kind === "TypeAliasDecl" || declaration.kind === "TypeConstructorDecl") continue;
+      // `x : T;` declares a variable with no value (its value is an empty placeholder).
+      if (declaration.kind === "VarDecl" && !declaration.value?.kind) continue;
       globals.set(declaration.name, declaration.value);
     }
 

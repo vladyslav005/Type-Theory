@@ -14,6 +14,7 @@ import {AstNodePaletteDropdowns} from "@/features/ast/components/ast-editor/AstN
 import {TERM_NODE_TYPES} from "@/features/ast/components/ast-editor/astNodePalette.ts";
 import {AntlrParserAdapter, astToText} from "@vladyslav005/tt-core";
 import {Button} from "@/shared/components/ui/button.tsx";
+import {ConfirmButton} from "@/shared/components/ConfirmButton.tsx";
 import {ButtonGroup} from "@/shared/components/ui/button-group.tsx";
 import {cn} from "@/shared/lib/utils.ts";
 import {checkAst, type AstCheck} from "@/features/docs/workspace/astCheck.ts";
@@ -181,7 +182,7 @@ export function AstBuilder({id, label, instructions, allowedTypes, expected: exp
       </div>
 
       <TaskActions>
-        <Button size="sm" variant="ghost" onClick={reset}>{t("lectureWidgets.reset")}</Button>
+        <ConfirmButton size="sm" variant="ghost" onConfirm={reset}>{t("lectureWidgets.reset")}</ConfirmButton>
         {check && <Button size="sm" variant="outline" onClick={() => setCheck(undefined)}>{t("manualBuilder.clearMarks")}</Button>}
         {expected && <Button size="sm" onClick={runCheck}>{t("labWidgets.check")}</Button>}
       </TaskActions>

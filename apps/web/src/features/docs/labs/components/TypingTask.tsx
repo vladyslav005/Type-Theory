@@ -2,6 +2,7 @@ import {useCallback, useMemo, useState} from "react";
 import {useTranslation} from "react-i18next";
 import {DEFAULT_TYPE_THEORY_CONFIG, EvaluationStrategy, SLTLCTypeChecker, TexMapper, type ProofTree, type Program, type Term} from "@vladyslav005/tt-core";
 import {Button} from "@/shared/components/ui/button.tsx";
+import {ConfirmButton} from "@/shared/components/ConfirmButton.tsx";
 import {PanZoomCanvas} from "@/features/proof-tree/components/PanZoomCanvas.tsx";
 import type {SyntaxGoal} from "@/features/proof-tree/components/syntax-builder/syntaxGoal.ts";
 import {ProofTreeCanvas} from "@/features/proof-tree/components/ProofTreeCanvas.tsx";
@@ -247,7 +248,7 @@ function DerivationRow({id, index, source, context, calculus, listed, askType}: 
             </ManualActionsContext.Provider>
             <TaskActions>
               <Button size="sm" variant="outline" onClick={claimIllTyped}>{t("typingLab.notWellTyped")}</Button>
-              <Button size="sm" variant="ghost" onClick={reset}>{t("lectureWidgets.reset")}</Button>
+              <ConfirmButton size="sm" variant="ghost" onConfirm={reset}>{t("lectureWidgets.reset")}</ConfirmButton>
               <Button size="sm" onClick={check}>{t("labWidgets.check")}</Button>
             </TaskActions>
             {full && <Feedback verdict={verdict}/>}
@@ -280,7 +281,7 @@ function EvaluateRow({id, source, context, example}: {id?: string; source: strin
   const {t} = useTranslation();
   const problemText = useProblemText();
   const taskId = useTaskId(id);
-  const {goal, parsed} = useTypingGoal(source, context, "stlc");
+  const {goal, parsed, invalid} = useTypingGoal(source, context, "stlc");
   const problem = parsed ? firstProblem(goal) : goal;
   const {term: termText} = splitStated(source);
   const closed = !!parsed && arity(parsed.term) === 0;
@@ -335,7 +336,7 @@ function EvaluateRow({id, source, context, example}: {id?: string; source: strin
   };
 
   const solution = problem ? (
-    <p>{parsed ? t("typingLab.solutionIllTyped", {judgement: problem.judgement}) : t("typingLab.solutionNotTerm", {detail: ""})}</p>
+    <p>{parsed ? t("typingLab.solutionIllTyped", {judgement: problem.judgement}) : t("typingLab.solutionNotTerm", {detail: invalid ?? ""})}</p>
   ) : example ? (() => {
     const read = parseProgram(example);
     const result = read.ok ? evaluate(read.program) : undefined;
@@ -355,7 +356,7 @@ function EvaluateRow({id, source, context, example}: {id?: string; source: strin
         <TaskActions>
           <GuideDialog i18nPrefix="labGuides.evaluate" steps={EVALUATE_GUIDE}/>
           <Button size="sm" variant="outline" onClick={claimIllTyped}>{t("typingLab.notWellTyped")}</Button>
-          <Button size="sm" variant="ghost" onClick={reset}>{t("lectureWidgets.reset")}</Button>
+          <ConfirmButton size="sm" variant="ghost" onConfirm={reset}>{t("lectureWidgets.reset")}</ConfirmButton>
           <Button size="sm" disabled={!value.trim()} onClick={apply}>{t(closed ? "typingLab.evaluate" : "typingLab.apply")}</Button>
         </TaskActions>
         {error && <p className="text-xs text-destructive">{error}</p>}

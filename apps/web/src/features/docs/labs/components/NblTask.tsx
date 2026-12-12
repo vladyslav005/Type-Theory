@@ -11,6 +11,7 @@ import {
 } from "@vladyslav005/tt-core";
 import {AntlrParserAdapter, elaborateNbl, EvaluationStrategy, type Program, type Term} from "@vladyslav005/tt-core";
 import {Button} from "@/shared/components/ui/button.tsx";
+import {ConfirmButton} from "@/shared/components/ConfirmButton.tsx";
 import {EvaluationPractice} from "@/features/evaluation/practice/EvaluationPractice.tsx";
 import {LabEditor} from "@/features/docs/labs/components/LabEditor.tsx";
 import {NBL_LANGUAGE_ID} from "@/features/editor/hooks/setUpEditor.ts";
@@ -89,7 +90,7 @@ function DerivationRow({id, index, source}: {id?: string; index: number; source:
                 <SyntaxDerivationTree goal={goal} choices={choices} rules={NBL_SYNTAX_RULES} onChoose={choose} showVerdicts={verdict !== undefined} compact/>
               </PanZoomCanvas>
               <TaskActions>
-                <Button size="sm" variant="ghost" onClick={() => { setChoices({}); setVerdict(undefined); }}>{t("lectureWidgets.reset")}</Button>
+                <ConfirmButton size="sm" variant="ghost" onConfirm={() => { setChoices({}); setVerdict(undefined); }}>{t("lectureWidgets.reset")}</ConfirmButton>
                 <Button size="sm" onClick={check}>{t("labWidgets.check")}</Button>
               </TaskActions>
               {full && <Feedback verdict={verdict}/>}

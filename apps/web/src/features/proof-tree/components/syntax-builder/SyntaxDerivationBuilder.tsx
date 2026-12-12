@@ -3,6 +3,7 @@ import {createPortal} from "react-dom";
 import {useTranslation} from "react-i18next";
 import type {SourcePosition} from "@vladyslav005/tt-core";
 import {Button} from "@/shared/components/ui/button.tsx";
+import {ConfirmButton} from "@/shared/components/ConfirmButton.tsx";
 import {SyntaxDerivationTree} from "./SyntaxDerivationTree.tsx";
 import {PanZoomCanvas} from "@/features/proof-tree/components/PanZoomCanvas.tsx";
 import {syntaxProgress, withChoice, type SyntaxChoices, type SyntaxGoal} from "./syntaxGoal.ts";
@@ -49,7 +50,7 @@ export function SyntaxDerivationBuilder({goal, term, rules, onNodeHover, toolbar
           session.update((entry) => ({...entry, checks: entry.checks + 1, ...(progress.done ? {finished: true, allCorrect: true} : {})}));
         }}>{t("proofBuilder.checkProof")}</Button>
         {checked && <Button size="sm" variant="outline" onClick={() => setChecked(false)}>{t("manualBuilder.clearMarks")}</Button>}
-        <Button size="sm" variant="ghost" onClick={() => { setChoices({}); setChecked(false); }}>{t("lectureWidgets.reset")}</Button>
+        <ConfirmButton size="sm" variant="ghost" onConfirm={() => { setChoices({}); setChecked(false); }}>{t("lectureWidgets.reset")}</ConfirmButton>
       </div>
     </>
   );

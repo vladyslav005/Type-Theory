@@ -1,6 +1,7 @@
 import {useMemo} from "react";
 import {useTranslation} from "react-i18next";
 import {Button} from "@/shared/components/ui/button.tsx";
+import {ConfirmButton} from "@/shared/components/ConfirmButton.tsx";
 import {cn} from "@/shared/lib/utils.ts";
 import {EvaluationPractice} from "@/features/evaluation/practice/EvaluationPractice.tsx";
 import {LabEditor} from "@/features/docs/labs/components/LabEditor.tsx";
@@ -144,7 +145,7 @@ function ScopeRow({id, index, source}: {id?: string; index: number; source: stri
           </div>
           <p className="text-xs text-muted-foreground">{t("labWidgets.scopeLegend")}</p>
           <TaskActions>
-            <Button size="sm" variant="ghost" onClick={() => { setMarks([]); setChecked(false); }}>{t("lectureWidgets.reset")}</Button>
+            <ConfirmButton size="sm" variant="ghost" onConfirm={() => { setMarks([]); setChecked(false); }}>{t("lectureWidgets.reset")}</ConfirmButton>
             <Button size="sm" disabled={marks.filter(Boolean).length === 0} onClick={() => { setChecked(true); trackTask(taskId, {ok: allCorrect, kind: allCorrect ? undefined : "scopeWrong"}); }}>{t("labWidgets.check")}</Button>
           </TaskActions>
           <Feedback verdict={verdict}/>

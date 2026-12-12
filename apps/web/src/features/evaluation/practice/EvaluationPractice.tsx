@@ -6,6 +6,7 @@ import {createPortal} from "react-dom";
 import type {EvaluationResult, Program, ReductionStep, Term, Type} from "@vladyslav005/tt-core";
 import {accumulateBindings, EvaluationStrategy, Evaluator} from "@vladyslav005/tt-core";
 import {Button} from "@/shared/components/ui/button.tsx";
+import {ConfirmButton} from "@/shared/components/ConfirmButton.tsx";
 import {Tip} from "@/shared/components/Tip.tsx";
 import {GuideDialog} from "@/shared/components/GuideDialog.tsx";
 import {cn} from "@/shared/lib/utils.ts";
@@ -718,10 +719,10 @@ function EvaluationPracticeView({evaluation, typeAliases, taskId, strategyMode =
       </span>
       <div className="flex items-center">
         <GuideDialog i18nPrefix="evalPractice.guide" steps={GUIDE_STEPS}/>
-        <Button size="sm" variant="ghost" className="h-8 gap-1 px-2 text-xs" onClick={restart}>
+        <ConfirmButton size="sm" variant="ghost" className="h-8 gap-1 px-2 text-xs" onConfirm={restart} disabled={rows.length === 0 && Object.keys(drafts).length === 0}>
           <RotateCcw className="h-3.5 w-3.5"/>
           {t("evalPractice.restart")}
-        </Button>
+        </ConfirmButton>
       </div>
     </>
   );

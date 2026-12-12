@@ -423,6 +423,13 @@ export function useSetUpEditor() {
             detail: 'Arrow',
             range: slashRange
           },
+          ...['\\times', '\\cross', '\\x'].map((label) => ({
+            label,
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            insertText: '×',
+            detail: 'Product (tuple type), same as *',
+            range: slashRange,
+          })),
           {
             label: '\\Rightarrow',
             kind: monaco.languages.CompletionItemKind.Snippet,
