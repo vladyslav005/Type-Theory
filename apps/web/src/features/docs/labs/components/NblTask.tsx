@@ -78,7 +78,7 @@ function DerivationRow({id, index, source}: {id?: string; index: number; source:
 
   return (
     <Row taskId={taskId} index={index} source={source} solution={<pre className="font-mono overflow-x-auto">{outline(goal).join("\n")}</pre>}>
-      <SolveArea taskId={taskId}>
+      <SolveArea taskId={taskId} done={t("labWidgets.doneWhen.nblDerivation")}>
         <FullscreenArea title={source}>
           {({full, button}) => (
             <>
@@ -119,7 +119,7 @@ function NumberRow({id, index, source, metric}: {id?: string; index: number; sou
 
   return (
     <Row taskId={taskId} index={index} source={source} solution={invalid ?? String(expected)}>
-      <SolveArea taskId={taskId}>
+      <SolveArea taskId={taskId} done={t("labWidgets.doneWhen.number")}>
         <input value={value} onChange={(e) => { setValue(e.target.value); setVerdict(undefined); }} onKeyDown={(e) => e.key === "Enter" && check()} className={inputClass} inputMode="numeric" placeholder="0" spellCheck={false}/>
         <TaskActions>
           <NotATermButton invalid={!!invalid} onVerdict={setVerdict}/>
@@ -155,7 +155,7 @@ function ConstantsRow({id, index, source}: {id?: string; index: number; source: 
 
   return (
     <Row taskId={taskId} index={index} source={source} solution={invalid ?? formatSet(expected!)}>
-      <SolveArea taskId={taskId}>
+      <SolveArea taskId={taskId} done={t("labWidgets.doneWhen.constants")}>
         <LabEditor value={value} onChange={(next) => { setValue(next); setVerdict(undefined); }} onSubmit={check} placeholder="{0, true}" language={NBL_LANGUAGE_ID} compact className="w-48"/>
         <TaskActions>
           <NotATermButton invalid={!!invalid} onVerdict={setVerdict}/>
@@ -198,7 +198,7 @@ function TreeRow({id, index, source}: {id?: string; index: number; source: strin
         </div>
       ) : invalid}
     >
-      <SolveArea taskId={taskId}>
+      <SolveArea taskId={taskId} done={t("labWidgets.doneWhen.tree")}>
         <AstBuilder
           compact
           title={source}
@@ -222,6 +222,7 @@ function TreeRow({id, index, source}: {id?: string; index: number; source: strin
 
 // The NBL rules (TAPL ch. 3) are deterministic, so steps follow call-by-value exactly.
 function EvaluateRow({id, index, source}: {id?: string; index: number; source: string}) {
+  const {t} = useTranslation();
   const taskId = useTaskId(id, source);
   const parsed = useMemo(() => parseNbl(source), [source]);
   const invalid = useInvalidNote(parsed.ok ? parsed.term : undefined, parsed.ok ? undefined : parsed.message);
@@ -240,7 +241,7 @@ function EvaluateRow({id, index, source}: {id?: string; index: number; source: s
       solution={evaluation ? <SolutionSteps evaluation={evaluation} numerals="nbl"/> : invalid}
     >
       {evaluation && (
-        <SolveArea taskId={taskId}>
+        <SolveArea taskId={taskId} done={t("labWidgets.doneWhen.evaluate")}>
           <div className="rounded-lg border bg-background pt-3">
             <EvaluationPractice key={source} evaluation={evaluation} typeAliases={{}} taskId={taskId} parseInput={readNbl} language={NBL_LANGUAGE_ID}/>
           </div>

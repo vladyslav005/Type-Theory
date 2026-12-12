@@ -6,7 +6,7 @@ const SHORTCUTS: [RegExp, string][] = [
   [/\\lambda\s?/g, "λ"],
   [/\\cup\b\s?/g, "∪"],
   [/\\setminus\b\s?/g, "∖"],
-  [/\\(?:times|cross|x)\b/g, "×"],
+  [/\\(?:times|cross)\b/g, "×"],
   [/->/g, "→"],
   [/⟨/g, "<"],
   [/⟩/g, ">"],

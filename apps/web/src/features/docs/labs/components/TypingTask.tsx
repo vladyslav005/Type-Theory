@@ -203,7 +203,7 @@ function DerivationRow({id, index, source, context, calculus, listed, askType}: 
 
   return (
     <Row taskId={taskId} index={index} source={listed ? source : undefined} solution={solution}>
-      <SolveArea taskId={taskId}>
+      <SolveArea taskId={taskId} done={t("labWidgets.doneWhen.typing")}>
         {invalid ? (
           <>
             <p className="text-xs text-destructive">{t("labWidgets.cannotRead", {detail: invalid})}</p>
@@ -350,7 +350,7 @@ function EvaluateRow({id, source, context, example}: {id?: string; source: strin
 
   return (
     <Row taskId={taskId} index={0} solution={solution}>
-      <SolveArea taskId={taskId}>
+      <SolveArea taskId={taskId} done={t("labWidgets.doneWhen.typingEvaluate")}>
         <p className="text-xs text-muted-foreground">{t(closed ? "typingLab.evaluateHint" : "typingLab.applyHint")}</p>
         <LabEditor value={value} onChange={(next) => { setValue(next); setError(undefined); }} onSubmit={apply}/>
         <TaskActions>

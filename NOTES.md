@@ -40,7 +40,7 @@ Status legend: ✅ fixed (`957318d`, `0ca459e`) · 🟡 fixed, uncommitted · �
 | B10 | Right part of the editor not responsive — buttons out of view, overlapping text | 1 | ✅ | Toolbars wrap |
 | B11 | On a laptop the answer field is too low, constant scrolling between task and input | 2 | ✅ | Task term pinned at the top, practice capped to 75% of the screen height in labs |
 | B12 | Errors point only at 1:1 | 1 | ✅ partly | Inference errors now point at the argument / subject; other errors not checked |
-| B13 | `\times` / `\cross` / `\x` don't work — can't write a tuple type | 1 | 🟡 | `\times`, `\cross`, `\x` → `×` in code editors (suggestion) and derivation fields (typed) |
+| B13 | `\times` / `\cross` / `\x` don't work — can't write a tuple type | 1 | 🟡 | `\times`, `\cross` → `×` in code editors (suggestion) and derivation fields (typed). Not `\x`: `\x. x` is a λ |
 | B14 | Declared-only variables (`g : A -> Nat -> B;`) reach the practice as empty `{}` definitions — `g a` and `a g` compare equal | found in review | 🟡 | `Evaluator`/`helperCollapse` skip value-less `VarDecl`s; core rebuilt. All lab solutions and replays still pass |
 | B15 | A long declaration pasted into the program editor splits over lines, only "no viable alternative" | 1 | ❓ | Needs repro |
 | B16 | "Often deleted my worked-out task" | 1 | 🟡 | Every reset that clears an answer asks first: 1st click → "Naozaj vymazať? Kliknite znova", 2nd click within 3 s clears |
@@ -62,8 +62,8 @@ Status legend: ✅ fixed (`957318d`, `0ca459e`) · 🟡 fixed, uncommitted · �
 | N1 | Print terms in the same syntax the editor accepts (`\|\|` instead of `of … \|`) | 2 | ✅ | Sum `case` fixed; variant `case … of [l=x] ⇒ … \|\| …` still uses `of`, matching the printer |
 | N2 | Keep parentheses around arguments in printed terms | 1 | ⬜ | |
 | N3 | One notation across lectures, editor and labs | 1 | ⬜ | |
-| N4 | How to type λ isn't explained | 1 | ⬜ partly | In the "?" guides (`\lambda`), not in the lab 2 text |
-| N5 | Add `plus` to the "Definície" list | 1 | ⬜ | |
+| N4 | How to type λ isn't explained | 1 | 🟡 | In the new "Ako pracovať v cvičeniach" box on every lab: λ, →, × |
+| N5 | Add `plus` to the "Definície" list | 1 | ❓ | `plus` is in the list; hidden only in lab 3, Úloha 1.1, where `plus` is the task. Ask which list was meant |
 
 ## 5. UX — editors and overall
 
@@ -76,10 +76,10 @@ Status legend: ✅ fixed (`957318d`, `0ca459e`) · 🟡 fixed, uncommitted · �
 | U5 | Typing derivation: Γ retyped by hand in every node; long terms make a very wide tree | 1 | ⬜ |
 | U6 | NBL proof tree only tests picking the rule, not the judgement — "tests only reading the first word" | 1 | ⬜ |
 | U7 | STLC typing in this editor is very hard to use | 2 | ⬜ |
-| U8 | Alt+I to insert is unintuitive — use Ctrl+click (like JetBrains) | 1 | ⬜ |
+| U8 | Alt+I to insert is unintuitive — use Ctrl+click (like JetBrains) | 1 | 🟡 Ctrl/⌘+click added, Alt+I kept; guides updated |
 | U9 | Why is "Výstup" the first option in the editor if it's for checking, not the user | 1 | ❓ |
-| U10 | Not clear what finishes a task | 2 | ⬜ |
-| U11 | Hard to orient the first time — add a usage tutorial / guide | 4 | ⬜ |
+| U10 | Not clear what finishes a task | 2 | 🟡 Flag line "Hotovo, keď …" in every lab task type |
+| U11 | Hard to orient the first time — add a usage tutorial / guide | 4 | 🟡 "Ako pracovať v cvičeniach" box on every lab (open until closed once) |
 
 ## 6. Content and new features
 
@@ -124,7 +124,10 @@ Checked so far only in scripts (lab solutions, step replays) — click through i
 - [ ] B14 — Main editor: a program with `x : Nat;` declarations evaluates as before.
 - [ ] B16 — Reset in each place: one click only shows "Naozaj vymazať? Kliknite znova" (red), second click clears; waiting 3 s or clicking elsewhere cancels.
   Places: typing derivation (lab 4–6), typing evaluate (lab 4), NBL tree (lab 1), free/bound marks (lab 2), syntax derivation builder, AST builder (lab 1), "Znova" in the evaluation practice (disabled when empty).
-- [ ] B13 — Program / main editor: type `\times` → suggestion inserts `×`; `λ p : <Nat × Bool> . p.1` parses and type-checks. Also `\cross`, `\x`.
+- [ ] B13 — Program / main editor: type `\times` → suggestion inserts `×`; `λ p : <Nat × Bool> . p.1` parses and type-checks. Also `\cross`.
+- [ ] B13 — Typing `\x. x` in a lab 2 answer (Enter submits) still gives a λ, not `×`.
 - [ ] B13 — Derivation field: typing `<Nat \times Bool>` becomes `<Nat × Bool>`; `\xi` is not touched.
 - [ ] C3 — Lab 4, Úloha 1.1, t5 "Zobraziť riešenie": the not-a-term text with the parser's message.
-
+- [ ] U10 — Every lab task, after "Začať riešiť", shows the flag line "Hotovo, keď …" above the editor (lab 1: derivation, size/depth, constants, tree, evaluation; lab 2: parentheses, free/bound, normal form, Church; lab 3: define; labs 4–6: derivation, evaluate, program). The button names in it match the buttons (sk, en, uk).
+- [ ] U11 — Each lab page has the "Ako pracovať v cvičeniach" box open at the top; closing it keeps it closed on other labs and after reload. Texts in sk/en/uk.
+- [ ] U8 — Evaluation practice: hold Ctrl (⌘ on Mac), click a part of the term above the answer → it's inserted, the editor keeps focus, no definition popup opens. Plain click on an underlined name still shows its definition. Alt+I still works.

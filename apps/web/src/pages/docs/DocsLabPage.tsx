@@ -6,6 +6,7 @@ import {fadeInUp} from "@/features/error-output/components/ErrorOutput.tsx";
 import {Callout} from "@/features/docs/lectures/blocks/LectureBlocks.tsx";
 import {LAB_REGISTRY, getLabText, resolveLabContent} from "@/features/docs/labs/labRegistry.ts";
 import {labMdxComponents} from "@/features/docs/labs/labComponents.tsx";
+import {LabHowTo} from "@/features/docs/labs/components/LabHowTo.tsx";
 import {ComingSoonPanel} from "@/shared/components/ComingSoonPanel.tsx";
 import {usePageMeta} from "@/shared/hooks/usePageMeta.ts";
 import {TaskScopeContext} from "@/shared/activity/taskTracking.ts";
@@ -56,6 +57,8 @@ export function DocsLabPage() {
           {t("docsLab.notTranslatedMessage", {language: t(`language.${resolved.locale}`, resolved.locale)})}
         </Callout>
       )}
+
+      {resolved && <LabHowTo/>}
 
       {resolved && (
         <div className="space-y-6">

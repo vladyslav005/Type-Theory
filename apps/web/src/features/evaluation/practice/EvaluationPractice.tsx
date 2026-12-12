@@ -452,8 +452,28 @@ function EvaluationPracticeView({evaluation, typeAliases, taskId, strategyMode =
         e.stopPropagation();
       }
     };
+    // Ctrl/⌘+click inserts on mousedown, so the answer editor keeps focus; the click that follows must not open a definition.
+    let swallowClick = false;
+    const onMouseDown = (e: MouseEvent) => {
+      if (e.button !== 0 || !(e.ctrlKey || e.metaKey) || !insertHovered.current()) return;
+      swallowClick = true;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const onClick = (e: MouseEvent) => {
+      if (!swallowClick) return;
+      swallowClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+    };
     window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
+    window.addEventListener("mousedown", onMouseDown, true);
+    window.addEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("mousedown", onMouseDown, true);
+      window.removeEventListener("click", onClick, true);
+    };
   }, []);
   const hoverPick = useMemo(() => ({onHover: (id: string | undefined) => { hoveredRef.current = id; }}), []);
 

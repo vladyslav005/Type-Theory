@@ -7,7 +7,7 @@ import {EvaluationPractice} from "@/features/evaluation/practice/EvaluationPract
 import {LabEditor} from "@/features/docs/labs/components/LabEditor.tsx";
 import {UNTYPED_LANGUAGE_ID} from "@/features/editor/hooks/setUpEditor.ts";
 import {parseUntypedTerm} from "@/shared/lib/manualParse.ts";
-import {Feedback, Row, SolveArea, TaskActions} from "@/features/docs/labs/components/taskUi.tsx";
+import {Feedback, Row, SolveArea, TaskActions, DoneHint} from "@/features/docs/labs/components/taskUi.tsx";
 import {appendName, LabContext} from "@/features/docs/labs/components/LabContext.tsx";
 import {type Verdict} from "@/features/docs/labs/components/taskStyles.ts";
 import {trackTask, useTaskId, useTrackedVerdict} from "@/shared/activity/taskTracking.ts";
@@ -59,7 +59,7 @@ function ParensRow({id, index, source}: {id?: string; index: number; source: str
 
   return (
     <Row taskId={taskId} index={index} source={source} solution={parsed.ok ? <code className="font-mono">{fullyParenthesized(parsed.term)}</code> : parsed.message}>
-      <SolveArea taskId={taskId}>
+      <SolveArea taskId={taskId} done={t("labWidgets.doneWhen.parens")}>
         <LabEditor value={value} onChange={(next) => { setValue(next); setVerdict(undefined); }} onSubmit={check} placeholder={source} language={UNTYPED_LANGUAGE_ID} compact className="w-full max-w-md"/>
         <TaskActions>
           <Button size="sm" disabled={!value.trim()} onClick={check}>{t("labWidgets.check")}</Button>
@@ -144,6 +144,7 @@ function ScopeRow({id, index, source}: {id?: string; index: number; source: stri
             </span>
           </div>
           <p className="text-xs text-muted-foreground">{t("labWidgets.scopeLegend")}</p>
+          <DoneHint text={t("labWidgets.doneWhen.scope")}/>
           <TaskActions>
             <ConfirmButton size="sm" variant="ghost" onConfirm={() => { setMarks([]); setChecked(false); }}>{t("lectureWidgets.reset")}</ConfirmButton>
             <Button size="sm" disabled={marks.filter(Boolean).length === 0} onClick={() => { setChecked(true); trackTask(taskId, {ok: allCorrect, kind: allCorrect ? undefined : "scopeWrong"}); }}>{t("labWidgets.check")}</Button>
@@ -174,7 +175,7 @@ function NormalFormRow({id, index, source}: {id?: string; index: number; source:
   return (
     <Row taskId={taskId} index={index} source={source} solution={parsed.ok ? solution : parsed.message}>
       {normalized && (
-        <SolveArea taskId={taskId}>
+        <SolveArea taskId={taskId} done={t("labWidgets.doneWhen.normalForm")}>
           <div className="rounded-lg border bg-background pt-3">
             <EvaluationPractice key={source} evaluation={normalized.evaluation} typeAliases={{}} taskId={taskId} strategyMode="any" parseInput={parseUntypedTerm} language={UNTYPED_LANGUAGE_ID}/>
           </div>
@@ -218,7 +219,7 @@ function ChurchRow({id, index, source}: {id?: string; index: number; source: str
         </div>
       )}
     >
-      <SolveArea taskId={taskId}>
+      <SolveArea taskId={taskId} done={t("labWidgets.doneWhen.church")}>
         <LabEditor value={value} onChange={(next) => { setValue(next); setVerdict(undefined); }} onSubmit={check} placeholder={t("labWidgets.churchPlaceholder")} language={UNTYPED_LANGUAGE_ID} compact className="w-72"/>
         <LabContext onInsert={(name) => { setValue((v) => appendName(v, name)); setVerdict(undefined); }}/>
         <TaskActions>
@@ -264,7 +265,7 @@ export function DefineTask({id, tests, solution, forbid = []}: {id?: string; tes
   return (
     <ul className="list-none print:hidden">
       <Row taskId={taskId} index={0} solution={solution ? <code className="font-mono">{solution}</code> : undefined}>
-        <SolveArea taskId={taskId}>
+        <SolveArea taskId={taskId} done={t("labWidgets.doneWhen.define")}>
           <LabEditor value={value} onChange={(next) => { setValue(next); setResults(undefined); setError(undefined); }} onSubmit={run} placeholder={t("labWidgets.definePlaceholder")} language={UNTYPED_LANGUAGE_ID}/>
           <p className="text-[11px] text-muted-foreground">{t("labWidgets.defineHint")}</p>
           <LabContext hide={forbid} onInsert={(name) => { setValue((v) => appendName(v, name)); setResults(undefined); setError(undefined); }}/>

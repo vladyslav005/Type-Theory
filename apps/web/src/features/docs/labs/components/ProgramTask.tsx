@@ -118,7 +118,7 @@ export function ProgramTask({id, tests, solution, starter = "", evaluate, topic 
   return (
     <ul className="list-none print:hidden">
       <Row taskId={taskId} index={0} solution={solutionView}>
-        <SolveArea taskId={taskId}>
+        <SolveArea taskId={taskId} done={t("labWidgets.doneWhen.program")}>
           <LabEditor value={value} onChange={(next) => { setValue(next); setResult(undefined); setError(undefined); }} onSubmit={run} placeholder={t("programTask.placeholder")}/>
           <p className="text-[11px] text-muted-foreground">{t("programTask.hint")}</p>
           <TaskActions>

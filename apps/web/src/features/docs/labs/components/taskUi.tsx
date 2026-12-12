@@ -1,7 +1,7 @@
 import {createContext, useContext, useState, type ReactNode} from "react";
 import {createPortal} from "react-dom";
 import {useTranslation} from "react-i18next";
-import {Check, ChevronUp, Play, X} from "lucide-react";
+import {Check, ChevronUp, Flag, Play, X} from "lucide-react";
 import {cn} from "@/shared/lib/utils.ts";
 import {termLabel} from "@/features/docs/labs/components/nblTermLabel.ts";
 import type {Verdict} from "@/features/docs/labs/components/taskStyles.ts";
@@ -76,7 +76,17 @@ function hasWork(value: unknown): boolean {
 
 // Editors stay collapsed until the student starts; a task already worked on opens by itself.
 // The Start/Hide toggle sits at the right of the row's term line when there is one.
-export function SolveArea({taskId, children}: {taskId?: string; children: ReactNode}) {
+// What makes the task count as solved, shown above the editor.
+export function DoneHint({text}: {text: string}) {
+  return (
+    <p className="flex items-start gap-1.5 text-[11px] text-muted-foreground">
+      <Flag className="mt-0.5 h-3 w-3 shrink-0"/>
+      {text}
+    </p>
+  );
+}
+
+export function SolveArea({taskId, done, children}: {taskId?: string; done?: string; children: ReactNode}) {
   const {t} = useTranslation();
   const slot = useContext(RowActionSlot);
   const [open, setOpen] = useSavedState(taskId && `${taskId}#open`, () =>
@@ -94,10 +104,11 @@ export function SolveArea({taskId, children}: {taskId?: string; children: ReactN
     </Button>
   );
 
-  if (slot) return <>{createPortal(toggle, slot)}{open && <div className="space-y-2">{children}</div>}</>;
+  if (slot) return <>{createPortal(toggle, slot)}{open && <div className="space-y-2">{done && <DoneHint text={done}/>}{children}</div>}</>;
   return (
     <div className="space-y-2">
       <div>{toggle}</div>
+      {open && done && <DoneHint text={done}/>}
       {open && children}
     </div>
   );

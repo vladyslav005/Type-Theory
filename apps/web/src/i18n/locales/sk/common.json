@@ -1218,7 +1218,7 @@
     "insertName": "Vložiť meno {{name}}",
     "startTerm": "Štart",
     "restart": "Znova",
-    "instruction": "Vypočítajte ďalší krok pre {{strategy}}: napíšte celý term, ktorý dostanete po jednom kroku redukcie. Kliknutím na podčiarknuté meno v terme zobrazíte jeho definíciu; nastavte myš na časť termu a stlačte Alt+I, aby sa vložila do odpovede.",
+    "instruction": "Vypočítajte ďalší krok pre {{strategy}}: napíšte celý term, ktorý dostanete po jednom kroku redukcie. Kliknutím na podčiarknuté meno v terme zobrazíte jeho definíciu; nastavte myš na časť termu a kliknite s Ctrl (⌘ na Macu) alebo stlačte Alt+I, aby sa vložila do odpovede.",
     "check": "Skontrolovať krok",
     "reopen": "Pokračovať v práci",
     "guide": {
@@ -1236,7 +1236,7 @@
         },
         "insert": {
           "title": "Vkladajte namiesto prepisovania",
-          "body": "V kontexte Γ kliknite na meno, aby sa vložilo, alebo na „Vložiť“, aby sa vložila jeho definícia. V zvýraznenom terme nad vstupom nastavte myš na ľubovoľnú časť a stlačte Alt+I (⌥I na Macu) — vloží sa, aj keď práve píšete; kliknutím na podčiarknuté meno uvidíte priamo na mieste jeho definíciu. `\\lambda` a `->` sa zmenia na λ a →."
+          "body": "V kontexte Γ kliknite na meno, aby sa vložilo, alebo na „Vložiť“, aby sa vložila jeho definícia. V zvýraznenom terme nad vstupom nastavte myš na ľubovoľnú časť a kliknite s Ctrl (⌘ na Macu) alebo kliknite s Ctrl (⌘ na Macu) alebo stlačte Alt+I (⌥I) — vloží sa, aj keď práve píšete; kliknutím na podčiarknuté meno uvidíte priamo na mieste jeho definíciu. `\\lambda` a `->` sa zmenia na λ a →."
         },
         "check": {
           "title": "Ďalší krok, kontrola, pohyb",
@@ -1301,12 +1301,12 @@
       "value": "Dokončiť tu: posledný term je hodnota a už sa nedá redukovať. Až potom sa vaše kroky porovnajú s riešením.",
       "stuck": "Dokončiť tu: na posledný term sa nedá použiť žiadne pravidlo, ale nie je to hodnota. Až potom sa vaše kroky porovnajú s riešením.",
       "goTo": "Prejsť na tento krok a pozrieť si ho alebo zmeniť — ďalšie kroky zostanú",
-      "insertHovered": "Kliknutím na podčiarknuté meno zobrazíte jeho definíciu. Nastavte myš na ľubovoľnú časť a stlačte Alt+I (⌥I na Macu) — vloží sa do odpovede, aj počas písania.",
+      "insertHovered": "Kliknutím na podčiarknuté meno zobrazíte jeho definíciu. Nastavte myš na ľubovoľnú časť a kliknite s Ctrl (⌘ na Macu) alebo kliknite s Ctrl (⌘ na Macu) alebo stlačte Alt+I (⌥I) — vloží sa do odpovede, aj počas písania.",
       "reopen": "Znova otvoriť vyhodnotenie a pokračovať",
       "normalForm": "Dokončiť tu: v poslednom terme už nie je žiadny redex. Až potom sa vaše kroky porovnajú s riešením.",
       "delete": "Odstráni tento krok; kroky za ním zostanú"
     },
-    "instructionAny": "Urobte jeden krok redukcie: napíšte celý term, ktorý dostanete po zredukovaní jedného redexu — ktorého, to je na vás, poradie nie je predpísané. Kliknutím na podčiarknuté meno v terme zobrazíte jeho definíciu; nastavte myš na časť termu a stlačte Alt+I, aby sa vložila do odpovede.",
+    "instructionAny": "Urobte jeden krok redukcie: napíšte celý term, ktorý dostanete po zredukovaní jedného redexu — ktorého, to je na vás, poradie nie je predpísané. Kliknutím na podčiarknuté meno v terme zobrazíte jeho definíciu; nastavte myš na časť termu a kliknite s Ctrl (⌘ na Macu) alebo stlačte Alt+I, aby sa vložila do odpovede.",
     "itIsNormalForm": "Dokončiť: je v normálnej forme",
     "correctStepExample": "napr.:",
     "youSaidNormalForm": "Povedali ste, že výsledný term je v normálnej forme —",
@@ -1374,6 +1374,21 @@
     "notTranslatedMessage": "Toto cvičenie zatiaľ nie je dostupné vo vašom jazyku — zobrazuje sa verzia: {{language}}."
   },
   "labWidgets": {
+    "doneWhen": {
+      "parens": "Hotovo, keď „Skontrolovať“ potvrdí, že sú doplnené všetky potrebné zátvorky a význam termu sa nezmenil.",
+      "scope": "Hotovo, keď pri „Skontrolovať“ je každý výskyt premennej označený správne ako voľný alebo viazaný.",
+      "normalForm": "Hotovo, keď urobíte všetky kroky bez chyby a na konci zvolíte „Dokončiť: je v normálnej forme“.",
+      "church": "Hotovo, keď „Skontrolovať“ prijme výsledok v normálnej forme, napr. 3 alebo true.",
+      "define": "Hotovo, keď po „Spustiť testy“ (Ctrl+Enter) prejdú všetky testy.",
+      "nblDerivation": "Hotovo, keď má každý uzol stromu pravidlo (alebo je označený, že žiadne nepasuje) a „Skontrolovať“ strom prijme.",
+      "number": "Hotovo, keď „Skontrolovať“ prijme číslo. Ak to nie je term, zvoľte „Nie je to term“.",
+      "constants": "Hotovo, keď „Skontrolovať“ prijme množinu konštánt. Ak to nie je term, zvoľte „Nie je to term“.",
+      "tree": "Hotovo, keď „Skontrolovať“ prijme celý strom: všetky uzly sú spojené a žiadny nechýba ani neprebýva.",
+      "evaluate": "Hotovo, keď urobíte všetky kroky bez chyby a na konci správne zvolíte „Dokončiť: je to hodnota“ alebo „Dokončiť: je zaseknutý“.",
+      "typing": "Hotovo, keď je strom úplný a „Skontrolovať“ ho prijme. Ak term nie je správne typovaný, zvoľte „Nie je správne typovaný“.",
+      "typingEvaluate": "Hotovo, keď term aplikujete na argumenty, urobíte všetky kroky vyhodnotenia bez chyby a správne označíte koniec. Ak term nie je správne typovaný, zvoľte „Nie je správne typovaný“.",
+      "program": "Hotovo, keď po „Spustiť testy“ prejdú všetky testy a každé vyhodnotenie, ktoré sa pod nimi objaví, dokončíte bez chybného kroku."
+    },
     "check": "Skontrolovať",
     "tryAgain": "Ešte nie — skúste znova.",
     "correct": "Správne.",
@@ -1963,7 +1978,7 @@
         },
         "insert": {
           "title": "Vkladajte namiesto prepisovania",
-          "body": "Prvý krok nahradí f v tele `f true` argumentom. Podržte myš nad argumentom `λ y : Bool . y` v terme nad poľom odpovede a stlačte [[Alt+I]] ([[⌥I]] na Macu): skopíruje sa do vašej odpovede.\n\nPotom odpoveď doplňte, aby znela `(λ y : Bool . y) true`."
+          "body": "Prvý krok nahradí f v tele `f true` argumentom. Podržte myš nad argumentom `λ y : Bool . y` v terme nad poľom odpovede a kliknite s [[Ctrl]] ([[⌘]] na Macu) alebo stlačte [[Alt+I]] ([[⌥I]]): skopíruje sa do vašej odpovede.\n\nPotom odpoveď doplňte, aby znela `(λ y : Bool . y) true`."
         },
         "check": {
           "title": "Skontrolujte pred pridaním",
@@ -2235,5 +2250,14 @@
         }
       }
     }
+  },
+  "labHowTo": {
+    "title": "Ako pracovať v cvičeniach",
+    "start": "Pri úlohe kliknite na „Začať riešiť“. Otvorí sa editor, v ktorom úlohu riešite priamo na stránke.",
+    "saved": "Rozpracovaná práca sa ukladá sama v tomto prehliadači. Môžete odísť a neskôr pokračovať tam, kde ste skončili.",
+    "done": "Pri každej úlohe je riadok s vlajkou, ktorý hovorí, kedy je úloha hotová.",
+    "guide": "Tlačidlo „?“ pri úlohe otvorí krátky návod k jej editoru: čo kam písať a čo robia tlačidlá.",
+    "solution": "„Zobraziť riešenie“ ukáže vzorové riešenie. Skúste ho použiť až vtedy, keď sa zaseknete.",
+    "symbols": "λ napíšte ako `\\` alebo `\\lambda` (napr. `\\x. x`), šípku → ako `->` a typ dvojice × ako `*` alebo `\\times` (napr. `<Nat * Bool>`)."
   }
 }

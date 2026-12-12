@@ -423,7 +423,7 @@ export function useSetUpEditor() {
             detail: 'Arrow',
             range: slashRange
           },
-          ...['\\times', '\\cross', '\\x'].map((label) => ({
+          ...['\\times', '\\cross'].map((label) => ({
             label,
             kind: monaco.languages.CompletionItemKind.Snippet,
             insertText: '×',
