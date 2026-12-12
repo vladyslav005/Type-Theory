@@ -1,8 +1,8 @@
 import {Handle, Position} from "@xyflow/react";
-import {Plus, X} from "lucide-react";
+import {Plus} from "lucide-react";
 import type {TypeNodeData} from "@/shared/presentation/flow/types";
 import {cn} from "@/shared/lib/utils";
-import {LimitedHandle} from "./LimitedHandle.tsx";
+import {SlotRow} from "./SlotRow.tsx";
 
 export function TupleTypeFlowNode({data, selected}: { data: TypeNodeData; selected?: boolean }) {
   const term = data.term as Extract<TypeNodeData["term"], {kind: "TupleType"}>;
@@ -32,23 +32,7 @@ export function TupleTypeFlowNode({data, selected}: { data: TypeNodeData; select
         <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Tuple Type</span>
       </div>
 
-      <div className="p-4 space-y-2">
-        {term.elements.map((_, i) => (
-          <div key={i}
-            className="relative flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 bg-background/50 px-3 py-2">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-400">#{i + 1}</span>
-            <div className="flex items-center gap-2">
-              {editable && (
-                <button type="button" title="Remove element" onClick={() => removeElement(i)}
-                  className="text-slate-600/60 hover:text-destructive transition-colors">
-                  <X className="h-3 w-3"/>
-                </button>
-              )}
-              <LimitedHandle type="source" position={Position.Right} id={`el-${i}`} maxConnections={1}
-                className="!w-3 !h-3 !bg-slate-500 !border-2 !border-background"/>
-            </div>
-          </div>
-        ))}
+      <div className="flex flex-col gap-1 px-4 pt-3 empty:hidden">
         {editable && (
           <button type="button" onClick={addElement}
             className="flex items-center gap-1 text-xs font-medium text-slate-600 dark:text-slate-400 hover:underline">
@@ -56,6 +40,16 @@ export function TupleTypeFlowNode({data, selected}: { data: TypeNodeData; select
           </button>
         )}
       </div>
+
+      <SlotRow
+        className="border-slate-500/15" boxClassName="border-slate-200 dark:border-slate-800" labelClassName="text-slate-600 dark:text-slate-400" handleClassName="!w-3 !h-3 !bg-slate-500 !border-2 !border-background"
+        slots={term.elements.map((_, i) => ({
+          id: `el-${i}`,
+          label: `#${i + 1}`,
+          onRemove: editable ? () => removeElement(i) : undefined,
+          removeTitle: "Remove element",
+        }))}
+      />
     </div>
   );
 }

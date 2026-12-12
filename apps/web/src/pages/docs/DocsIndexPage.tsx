@@ -11,7 +11,7 @@ import {
 } from "@/shared/components/ui/card.tsx";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/shared/components/ui/tooltip.tsx";
 import {cn} from "@/shared/lib/utils.ts";
-import {fadeInUp} from "@/features/error-output/components/ErrorOutput.tsx";
+import {fadeInUp} from "@/shared/lib/motion.ts";
 import {LECTURE_REGISTRY, getLectureText} from "@/features/docs/lectureRegistry.ts";
 import {completeGuideLocale} from "@/features/docs/lectureContent.ts";
 import {usePageMeta, SITE_URL} from "@/shared/hooks/usePageMeta.ts";

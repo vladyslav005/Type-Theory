@@ -1,6 +1,7 @@
 import {useState} from "react";
 import {useTranslation} from "react-i18next";
 import {Handle, Position} from "@xyflow/react";
+import {NODE_ACTION, NodeActions} from "@/features/ast/components/ast/flow/NodeActions.tsx";
 import {Pencil} from "lucide-react";
 import {cn} from "@/shared/lib/utils.ts";
 import {lectureLabel, lectureSlots, TYPE_SLOTS} from "./lectureTree.ts";
@@ -28,7 +29,7 @@ function editableField(term: any): {key: string; value: string; parse: (text: st
 const LITERAL_CHOICES = ["0", "true", "false"];
 
 // A lecture-style node in the AST editor: the textbook label, open child slots as dots to drag from,
-// and a pencil (or double-click) to rename where the node has a name.
+// and, when selected, a toolbar above it: "Edit" (or a double-click) to rename, and "insert a node above".
 export function LectureEditableNode({data, selected}: {data: any; selected?: boolean}) {
   const {t} = useTranslation();
   const term = data?.term;
@@ -86,16 +87,15 @@ export function LectureEditableNode({data, selected}: {data: any; selected?: boo
           )}
         </span>
       ) : isProgram ? t("astEditor.lectureProgram") : lectureLabel(term)}
-      {editable && selected && draft === undefined && (
-        <button
-          type="button"
-          onClick={(e) => { e.stopPropagation(); setDraft(field!.value); }}
-          title={t("astEditor.lectureEdit")}
-          aria-label={t("astEditor.lectureEdit")}
-          className="nodrag nopan absolute -right-3 -top-3 flex h-5 w-5 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-sm hover:text-foreground"
-        >
-          <Pencil className="h-3 w-3"/>
-        </button>
+      {draft === undefined && (
+        <NodeActions selected={selected} onWrap={data.onWrap} onDelete={data.onDelete}>
+          {editable && (
+            <button type="button" onClick={() => setDraft(field!.value)} className={NODE_ACTION}>
+              <Pencil className="h-3 w-3"/>
+              {t("astEditor.lectureEdit")}
+            </button>
+          )}
+        </NodeActions>
       )}
       {slots.map((slot, i) => (
         <Handle

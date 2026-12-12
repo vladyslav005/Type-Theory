@@ -733,9 +733,9 @@
     "valid_other": "{{count}} valid",
     "invalid_one": "{{count}} invalid",
     "invalid_other": "{{count}} invalid",
-    "checkProof": "Check Proof",
+    "checkProof": "Check",
     "exit": "Exit",
-    "resetNode": "Reset this node",
+    "resetNode": "Reset node",
     "buildJudgementType": "Build this judgement's type",
     "setType": "Set type",
     "contextQuestion": "What gets added to the context here?",
@@ -796,7 +796,7 @@
     "btnDownloadJson": "Download JSON",
     "btnUploadJson": "Upload JSON",
     "btnPasteToEditor": "Paste to text editor",
-    "lectureEditHint": "Lecture-style tree, editable: drag from a blue dot under a node to add a child there, click a node and then the pencil (or double-click it) to rename it or change a literal to 0/true/false, and select a node or edge to delete it. Declarations and types are hidden here — switch to the card view (top-right button) to edit them.",
+    "lectureEditHint": "Lecture-style tree, editable: click a dashed “+” box under a node to add a child there (or drag from a blue dot). Above a selected node are “Edit” (also a double-click), “Insert a node above” and “Delete”. Declarations and types are hidden here — edit the full, detailed tree in the card view (top-right button).",
     "lecturePreviewHint": "Preview of the edited AST as a lecture-style tree: only the main expression, without declarations or types. Nodes can't be moved or edited here — to keep editing, switch back to the card view with the button in the top-right corner of the tree."
   },
   "astNodes": {
@@ -850,7 +850,7 @@
       "record": "Record literal",
       "recordProjection": "Record projection (t.l)",
       "ifCondition": "Conditional (if/then/elseif/else)",
-      "typeVar": "Type Variable",
+      "typeVar": "Type name (Bool, Nat, A)",
       "typeArrow": "Arrow Type (A→B)",
       "sumType": "Sum Type (A+B)",
       "tupleType": "Tuple Type (A*B)",
@@ -893,9 +893,11 @@
     "deleteSelection": "Delete selection (Del)",
     "showMinimap": "Show minimap",
     "hideMinimap": "Hide minimap",
-    "lectureRename": "Click a node, then the pencil (or double-click the node) to rename it or change a literal.",
+    "lectureRename": "Select a node and click “Edit” above it (or double-click it) to rename it or change a literal.",
     "lectureProgram": "program",
-    "lectureEdit": "Edit"
+    "lectureEdit": "Edit",
+    "slotAdd": "Click to choose what goes here",
+    "wrapAbove": "Insert a node above"
   },
   "evaluationPanel": {
     "limits": {
@@ -1194,7 +1196,7 @@
     "insert": "Insert",
     "insertName": "Insert the name {{name}}",
     "startTerm": "Start",
-    "restart": "Restart",
+    "restart": "Reset",
     "instruction": "Work out the next {{strategy}} step: write the whole term you get after one reduction step. Click an underlined name in the term to see its definition; hover a part and Ctrl+click it (⌘+click on Mac) or press Alt+I to insert it into your answer.",
     "check": "Check step",
     "reopen": "Keep working",
@@ -1377,7 +1379,7 @@
     "runTests": "Run tests",
     "testsPassed": "{{passed}} of {{total}} tests passed.",
     "contextTitle": "Definitions you can use",
-    "astInstructions": "The first node you add is the root of the term; connect the rest below it and fill in the literals (true, false, 0). An if needs its else branch — add it on the node.",
+    "astInstructions": "The first node you add is the term's root. Empty places under nodes show as dashed “+” boxes — click one and choose what belongs there (including an if's else branch). Change a literal with “Edit” above the selected node.",
     "notATerm": "It's not a term",
     "notATermCorrect": "Correct — this isn't a term of NBL, so the task has no answer for it.",
     "startSolving": "Start solving",
@@ -2033,7 +2035,7 @@
         },
         "build": {
           "title": "Building from scratch",
-          "body": "These menus add new cards by node type. Drag from the dot at the bottom of a card to the top of another to connect them, or drop on empty space to add a child there. Right-click a card to duplicate or delete it; the buttons in the corner undo, redo, auto-arrange and center the view."
+          "body": "These menus add new cards by node type. Every empty place on a card has a small `+`: click it to choose what to attach there, and the new card is placed below. Dragging from a dot to another card still works. Right-click a card to duplicate or delete it; the corner buttons undo, redo, arrange and centre the view."
         },
         "finish": {
           "title": "That's the AST editor",
@@ -2088,15 +2090,15 @@
         "steps": {
           "add": {
             "title": "Add a node",
-            "body": "Above the canvas, pick a node type from the “Terms” menu. The first node you add is the term's root."
+            "body": "Pick the first node from the “Terms” menu above the canvas — it becomes the term's root."
           },
           "connect": {
             "title": "Attach a child",
-            "body": "Drag from the dot at the bottom of a node onto another node — it becomes its child. Drop on empty space to choose a new node to attach there."
+            "body": "Every empty place has a `+`: a dashed box under the node in the tree (e.g. `+ then`), a small `+` next to the dot on cards. Click it and choose which node belongs there — it's attached and placed for you. “Insert a node above”, above a selected node, puts a new node over it, e.g. `succ` between `if` and `0`. Dragging from a dot to another node still works."
           },
           "edit": {
             "title": "Change a name or literal",
-            "body": "In the lecture-style tree, click a node, then the pencil (or double-click the node); a literal switches there to `0`, `true` or `false` with one click. In the cards, type straight into the node's field."
+            "body": "In the tree, click a node, then “Edit” above it (or double-click the node); a literal switches there to `0`, `true` or `false` with one click. In the cards, type straight into the node's field."
           },
           "views": {
             "title": "Two views",
@@ -2104,7 +2106,7 @@
           },
           "delete": {
             "title": "Delete and undo",
-            "body": "Delete removes the selected node or edge. Undo a mistake with Ctrl+Z or the undo arrow on the canvas. “Reset” clears the whole tree (it asks twice)."
+            "body": "Delete the selected node with “Delete” above it or the Delete key; select an edge and press Delete to remove it. Undo a mistake with Ctrl+Z or the undo arrow on the canvas. “Reset” clears the whole tree (it asks twice)."
           },
           "check": {
             "title": "Check",

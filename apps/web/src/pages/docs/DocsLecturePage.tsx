@@ -5,7 +5,7 @@ import {useTranslation} from "react-i18next";
 import {MDXProvider} from "@mdx-js/react";
 import {TaskScopeContext} from "@/shared/activity/taskTracking.ts";
 import {Download} from "lucide-react";
-import {fadeInUp} from "@/features/error-output/components/ErrorOutput.tsx";
+import {fadeInUp} from "@/shared/lib/motion.ts";
 import {ComingSoonPanel} from "@/shared/components/ComingSoonPanel.tsx";
 import {Callout, MobileTableOfContents, TableOfContents, type TocItem} from "@/features/docs/lectures/blocks/LectureBlocks.tsx";
 import {mdxComponents} from "@/features/docs/lectures/mdxComponents.tsx";

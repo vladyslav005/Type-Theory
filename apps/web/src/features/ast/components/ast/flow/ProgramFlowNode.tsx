@@ -1,4 +1,4 @@
-import {Handle, Position} from "@xyflow/react";
+import {Position} from "@xyflow/react";
 import {LimitedHandle} from "./LimitedHandle.tsx";
 import {cn} from "@/shared/lib/utils";
 import {FileCode2} from "lucide-react";
@@ -22,7 +22,7 @@ export function ProgramFlowNode({selected}: {selected?: boolean }) {
       <div className="px-4 pb-4 grid grid-cols-2 gap-3 border-t border-primary/15 pt-3">
         <div className="relative flex flex-col items-center gap-1 rounded-lg border border-primary/20 bg-primary/5 px-3 py-3">
           <span className="text-xs font-medium text-primary">Declarations</span>
-          <Handle type="source" position={Position.Bottom} id="global-decl"
+          <LimitedHandle type="source" position={Position.Bottom} id="global-decl" maxConnections={Infinity}
             className="!w-3 !h-3 !bg-primary !border-2 !border-background"/>
         </div>
 

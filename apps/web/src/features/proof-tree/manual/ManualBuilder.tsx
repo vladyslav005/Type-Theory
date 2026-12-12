@@ -149,10 +149,10 @@ export function ManualBuilder({toolbarTarget}: {toolbarTarget?: HTMLElement | nu
         </TooltipProvider>
         <input ref={fileInputRef} type="file" accept="application/json,.json" className="hidden" onChange={upload}/>
         <GuideDialog i18nPrefix="manualBuilder.guide" steps={usesConstraints ? GUIDE_STEPS : GUIDE_STEPS.filter((step) => step !== "constraints")}/>
-        <Button size="sm" onClick={check}>{t("proofBuilder.checkProof")}</Button>
         {checked && (
           <Button size="sm" variant="outline" onClick={() => dispatch(setManualResults({}))}>{t("manualBuilder.clearMarks")}</Button>
         )}
+        <Button size="sm" onClick={check}>{t("proofBuilder.checkProof")}</Button>
       </div>
     </>
   );

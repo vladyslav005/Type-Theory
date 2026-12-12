@@ -1,9 +1,9 @@
 import {Handle, Position} from "@xyflow/react";
-import {Plus, X} from "lucide-react";
+import {Plus} from "lucide-react";
 import type {VariantCaseNodeData} from "@/shared/presentation/flow/types.ts";
 import {Input} from "@/shared/components/ui/input";
 import {cn} from "@/shared/lib/utils";
-import {LimitedHandle} from "./LimitedHandle.tsx";
+import {SlotRow} from "./SlotRow.tsx";
 
 export function VariantCaseFlowNode({data, selected}: { data: VariantCaseNodeData; selected?: boolean }) {
   const editable = !!data.editable;
@@ -39,42 +39,7 @@ export function VariantCaseFlowNode({data, selected}: { data: VariantCaseNodeDat
         <span className="text-xs font-semibold text-violet-600 dark:text-violet-400">Case (variant)</span>
       </div>
 
-      <div className="p-4 space-y-2">
-        <div className="relative flex items-center justify-between rounded-lg border border-violet-200 dark:border-violet-800 bg-background/50 px-3 py-2">
-          <span className="text-xs font-medium text-violet-600 dark:text-violet-400">scrutinee</span>
-          <LimitedHandle type="source" position={Position.Right} id="variable" maxConnections={1}
-            className="!w-3 !h-3 !bg-violet-500 !border-2 !border-background"/>
-        </div>
-
-        {data.term.cases.map((c, i) => (
-          <div key={i}
-            className="relative flex items-center justify-between gap-1 rounded-lg border border-violet-200 dark:border-violet-800 bg-background/50 px-3 py-2">
-            {editable ? (
-              <div className="flex items-center gap-1 min-w-0">
-                <span className="text-xs text-violet-600 dark:text-violet-400 shrink-0">[</span>
-                <Input value={c.label} onChange={(e) => patchCase(i, {label: e.target.value})}
-                  className="h-6 w-14 text-xs font-mono text-violet-700 dark:text-violet-300"/>
-                <span className="text-xs text-violet-600 dark:text-violet-400 shrink-0">=</span>
-                <Input value={c.variable} onChange={(e) => patchCase(i, {variable: e.target.value})}
-                  className="h-6 w-12 text-xs font-mono text-violet-700 dark:text-violet-300"/>
-                <span className="text-xs text-violet-600 dark:text-violet-400 shrink-0">] ⇒</span>
-              </div>
-            ) : (
-              <code className="text-xs font-mono font-medium text-violet-600 dark:text-violet-400">[{c.label}={c.variable}] ⇒</code>
-            )}
-            <div className="flex items-center gap-2 shrink-0">
-              {editable && (
-                <button type="button" title="Remove case" onClick={() => removeCase(i)}
-                  className="text-violet-600/60 hover:text-destructive transition-colors">
-                  <X className="h-3 w-3"/>
-                </button>
-              )}
-              <LimitedHandle type="source" position={Position.Right} id={`case-${i}`} maxConnections={1}
-                className="!w-3 !h-3 !bg-violet-500 !border-2 !border-background"/>
-            </div>
-          </div>
-        ))}
-
+      <div className="flex flex-col gap-1 px-4 pt-3 empty:hidden">
         {editable && (
           <button type="button" onClick={addCase}
             className="flex items-center gap-1 text-xs font-medium text-violet-600 dark:text-violet-400 hover:underline">
@@ -82,6 +47,21 @@ export function VariantCaseFlowNode({data, selected}: { data: VariantCaseNodeDat
           </button>
         )}
       </div>
+
+      <SlotRow
+        className="border-violet-500/15" boxClassName="border-violet-200 dark:border-violet-800" labelClassName="text-violet-600 dark:text-violet-400" handleClassName="!w-3 !h-3 !bg-violet-500 !border-2 !border-background"
+        slots={[
+          {id: "variable", label: "of"},
+          ...data.term.cases.map((c, i) => ({
+            id: `case-${i}`,
+            label: editable
+              ? <>[<Input value={c.label} onChange={(e) => patchCase(i, {label: e.target.value})} className="h-6 w-14 font-mono text-xs"/>=<Input value={c.variable} onChange={(e) => patchCase(i, {variable: e.target.value})} className="h-6 w-12 font-mono text-xs"/>] ⇒</>
+              : <code className="font-mono">[{c.label}={c.variable}] ⇒</code>,
+            onRemove: editable ? () => removeCase(i) : undefined,
+            removeTitle: "Remove case",
+          })),
+        ]}
+      />
     </div>
   );
 }

@@ -1,8 +1,8 @@
 import {Handle, Position} from "@xyflow/react";
-import {Plus, X} from "lucide-react";
+import {Plus} from "lucide-react";
 import type {IfConditionNodeData} from "@/shared/presentation/flow/types.ts";
 import {cn} from "@/shared/lib/utils";
-import {LimitedHandle} from "./LimitedHandle.tsx";
+import {SlotRow} from "./SlotRow.tsx";
 
 export function IfConditionFlowNode({data, selected}: { data: IfConditionNodeData; selected?: boolean }) {
   const editable = !!data.editable;
@@ -49,72 +49,35 @@ export function IfConditionFlowNode({data, selected}: { data: IfConditionNodeDat
         <span className="text-xs font-semibold text-cyan-600 dark:text-cyan-400">Conditional</span>
       </div>
 
-      <div className="p-4 space-y-2">
-        <div className="relative flex items-center justify-between rounded-lg border border-cyan-200 dark:border-cyan-800 bg-background/50 px-3 py-2">
-          <span className="text-xs font-medium text-cyan-600 dark:text-cyan-400">if</span>
-          <LimitedHandle type="source" position={Position.Right} id="condition" maxConnections={1}
-            className="!w-3 !h-3 !bg-cyan-500 !border-2 !border-background"/>
-        </div>
-        <div className="relative flex items-center justify-between rounded-lg border border-cyan-200 dark:border-cyan-800 bg-background/50 px-3 py-2">
-          <span className="text-xs font-medium text-cyan-600 dark:text-cyan-400">then</span>
-          <LimitedHandle type="source" position={Position.Right} id="then" maxConnections={1}
-            className="!w-3 !h-3 !bg-cyan-500 !border-2 !border-background"/>
-        </div>
-
-        {elif.map((_, i) => (
-          <div key={i} className="space-y-2 relative">
-            <div className="relative flex items-center justify-between rounded-lg border border-cyan-200 dark:border-cyan-800 bg-background/50 px-3 py-2">
-              <span className="text-xs font-medium text-cyan-600 dark:text-cyan-400">elseif</span>
-              <div className="flex items-center gap-2">
-                {editable && (
-                  <button type="button" title="Remove elseif" onClick={() => removeElif(i)}
-                    className="text-cyan-600/60 hover:text-destructive transition-colors">
-                    <X className="h-3 w-3"/>
-                  </button>
-                )}
-                <LimitedHandle type="source" position={Position.Right} id={`elif-${i}-condition`} maxConnections={1}
-                  className="!w-3 !h-3 !bg-cyan-500 !border-2 !border-background"/>
-              </div>
-            </div>
-            <div className="relative flex items-center justify-between rounded-lg border border-cyan-200 dark:border-cyan-800 bg-background/50 px-3 py-2">
-              <span className="text-xs font-medium text-cyan-600 dark:text-cyan-400">then</span>
-              <LimitedHandle type="source" position={Position.Right} id={`elif-${i}-then`} maxConnections={1}
-                className="!w-3 !h-3 !bg-cyan-500 !border-2 !border-background"/>
-            </div>
-          </div>
-        ))}
-
-        {data.term.else !== undefined && (
-          <div className="relative flex items-center justify-between rounded-lg border border-cyan-200 dark:border-cyan-800 bg-background/50 px-3 py-2">
-            <span className="text-xs font-medium text-cyan-600 dark:text-cyan-400">else</span>
-            <div className="flex items-center gap-2">
-              {editable && (
-                <button type="button" title="Remove else" onClick={removeElse}
-                  className="text-cyan-600/60 hover:text-destructive transition-colors">
-                  <X className="h-3 w-3"/>
-                </button>
-              )}
-              <LimitedHandle type="source" position={Position.Right} id="else" maxConnections={1}
-                className="!w-3 !h-3 !bg-cyan-500 !border-2 !border-background"/>
-            </div>
-          </div>
-        )}
-
-        {editable && (
-          <div className="flex items-center gap-3">
-            <button type="button" onClick={addElif}
+      {editable && (
+        <div className="flex items-center gap-3 px-4 pt-3">
+          <button type="button" onClick={addElif}
+            className="flex items-center gap-1 text-xs font-medium text-cyan-600 dark:text-cyan-400 hover:underline">
+            <Plus className="h-3 w-3"/> elseif
+          </button>
+          {data.term.else === undefined && (
+            <button type="button" onClick={addElse}
               className="flex items-center gap-1 text-xs font-medium text-cyan-600 dark:text-cyan-400 hover:underline">
-              <Plus className="h-3 w-3"/> elseif
+              <Plus className="h-3 w-3"/> else
             </button>
-            {data.term.else === undefined && (
-              <button type="button" onClick={addElse}
-                className="flex items-center gap-1 text-xs font-medium text-cyan-600 dark:text-cyan-400 hover:underline">
-                <Plus className="h-3 w-3"/> else
-              </button>
-            )}
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
+
+      <SlotRow
+        className="border-cyan-500/15" boxClassName="border-cyan-200 dark:border-cyan-800" labelClassName="text-cyan-600 dark:text-cyan-400" handleClassName="!w-3 !h-3 !bg-cyan-500 !border-2 !border-background"
+        slots={[
+          {id: "condition", label: "if"},
+          {id: "then", label: "then"},
+          ...elif.flatMap((_, i) => [
+            {id: `elif-${i}-condition`, label: "elseif", onRemove: editable ? () => removeElif(i) : undefined, removeTitle: "Remove elseif"},
+            {id: `elif-${i}-then`, label: "then"},
+          ]),
+          ...(data.term.else !== undefined
+            ? [{id: "else", label: "else", onRemove: editable ? removeElse : undefined, removeTitle: "Remove else"}]
+            : []),
+        ]}
+      />
     </div>
   );
 }

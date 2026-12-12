@@ -16,7 +16,7 @@ import {FunDeclFlowNode} from "@/features/ast/components/ast/flow/FunDeclFlowNod
 import {VarDeclFlowNode} from "@/features/ast/components/ast/flow/VarDeclFlowNode.tsx";
 import {LiteralFlowNode} from "@/features/ast/components/ast/flow/LiteralFlowNode.tsx";
 import {useMapAstToFlow} from "@/features/ast/hooks/mapAstToFlow.ts";
-import {layoutAstFlow} from "@/features/ast/hooks/layoutAstFlow.ts";
+import {layoutCardTrees} from "@/features/ast/hooks/layoutAstFlow.ts";
 import {useFitViewOnChange} from "@/features/ast/hooks/useFitViewOnChange.ts";
 import {TyIdentifierFlowNode} from "@/features/ast/components/ast/flow/TyIdentifierFlowNode";
 import {TyArrowFlowNode} from "@/features/ast/components/ast/flow/TyArrowFlowNode";
@@ -260,7 +260,7 @@ export function Ast({
       layoutGraph = layoutLectureTree(lectureGraph.nodes, lectureGraph.edges);
     } else {
       const programIds = new Set(termOnly ? newGraph.nodes.filter((node) => node.type === "program").map((node) => node.id) : []);
-      layoutGraph = layoutAstFlow(
+      layoutGraph = layoutCardTrees(
         newGraph.nodes.filter((node) => !programIds.has(node.id)),
         newGraph.edges.filter((edge) => !programIds.has(edge.source)),
       );

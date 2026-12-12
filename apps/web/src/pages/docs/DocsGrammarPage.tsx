@@ -1,5 +1,5 @@
 import {motion} from "framer-motion";
-import {fadeInUp} from "@/features/error-output/components/ErrorOutput.tsx";
+import {fadeInUp} from "@/shared/lib/motion.ts";
 import {Card, CardContent, CardHeader, CardTitle} from "@/shared/components/ui/card.tsx";
 import {EBNF_GRAMMAR, EBNF_PRECEDENCE_NOTES} from "@/features/docs/grammar/ebnf.ts";
 import {NOTATION_SYMBOLS, TYPED_SYMBOLS, type SymbolEntry} from "@/features/docs/grammar/symbolGlossary.ts";

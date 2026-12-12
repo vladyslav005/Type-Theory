@@ -3,7 +3,7 @@ import type {TypeAliasDeclNodeData} from "@/shared/presentation/flow/types.ts";
 import {typeToString} from "@vladyslav005/tt-core";
 import {Input} from "@/shared/components/ui/input";
 import {cn} from "@/shared/lib/utils";
-import {LimitedHandle} from "./LimitedHandle.tsx";
+import {SlotRow} from "./SlotRow.tsx";
 
 export function TypeAliasDeclFlowNode({data, selected}: { data: TypeAliasDeclNodeData; selected?: boolean }) {
   return (
@@ -39,19 +39,20 @@ export function TypeAliasDeclFlowNode({data, selected}: { data: TypeAliasDeclNod
           </div>
         </div>
 
-        <div className="relative">
-          <label className="mb-1 block text-xs font-medium text-muted-foreground">= Type</label>
-          {data.editable ? (
-            <div className="h-9 rounded-lg border border-dashed border-yellow-300 dark:border-yellow-700 bg-background/30"/>
-          ) : (
+        {!data.editable && (
+          <div>
+            <label className="mb-1 block text-xs font-medium text-muted-foreground">= Type</label>
             <div className="rounded-lg border border-yellow-200 dark:border-yellow-800 bg-background px-3 py-2">
               <code className="text-xs font-mono text-foreground/80">{typeToString(data.term.type)}</code>
             </div>
-          )}
-          <LimitedHandle type="source" position={Position.Right} id="type" maxConnections={1}
-            className="!w-3 !h-3 !bg-yellow-500 !border-2 !border-background"/>
-        </div>
+          </div>
+        )}
       </div>
+
+      <SlotRow
+        className="border-yellow-500/15" boxClassName="border-yellow-200 dark:border-yellow-800" labelClassName="text-yellow-600 dark:text-yellow-400" handleClassName="!w-3 !h-3 !bg-yellow-500 !border-2 !border-background"
+        slots={[{id: "type", label: "= type"}]}
+      />
     </div>
   );
 }

@@ -268,7 +268,7 @@ export class SLTLCTypeChecker extends AstVisitor<InferProofTree> {
     } catch (error) {
       const pos = error instanceof TypeCheckError ? error.pos : undefined;
       const msg = error instanceof Error ? error.message : String(error);
-      this.errorBuffer.push(new TypeCheckError(msg, pos));
+      this.errorBuffer.push(new TypeCheckError(msg, pos, error instanceof TypeCheckError ? error.hint : undefined));
       result = {...proof, type: ERROR_TYPE, error: msg};
     }
 
@@ -498,7 +498,7 @@ export class SLTLCTypeChecker extends AstVisitor<InferProofTree> {
     } catch (error) {
       const pos = error instanceof TypeCheckError ? error.pos : undefined;
       const msg = error instanceof Error ? error.message : String(error);
-      this.errorBuffer.push(new TypeCheckError(msg, pos));
+      this.errorBuffer.push(new TypeCheckError(msg, pos, error instanceof TypeCheckError ? error.hint : undefined));
       return {...proof, type: ERROR_TYPE, error: msg};
     }
   }
@@ -866,7 +866,7 @@ export class SLTLCTypeChecker extends AstVisitor<InferProofTree> {
           ? ` (in-scope variables: ${contextKeys.join(", ")})`
           : " (context is empty)";
         const msg = `Variable "${node.name}" is not in scope${contextHint}`;
-        this.errorBuffer.push(new TypeCheckError(msg, node.pos));
+        this.errorBuffer.push(new TypeCheckError(msg, node.pos, `Bind it with a λ (λ${node.name}. …), define it before the main term (${node.name} = …;), or check the spelling.`));
         return {rule: Rule.Var, term: node, type: UNTYPED_TYPE, gamma: this.schemeContext.serializeGamma(), premises: [], constraints: [], error: msg};
       }
       return {rule: Rule.Var, term: node, type: UNTYPED_TYPE, gamma: this.schemeContext.serializeGamma(), premises: [], constraints: []};
@@ -890,7 +890,7 @@ export class SLTLCTypeChecker extends AstVisitor<InferProofTree> {
         ? ` (in-scope variables: ${contextKeys.join(", ")})`
         : " (context is empty)";
       const msg = `Variable "${node.name}" is not in scope${contextHint}`;
-      this.errorBuffer.push(new TypeCheckError(msg, node.pos));
+      this.errorBuffer.push(new TypeCheckError(msg, node.pos, `Bind it with a λ (λ${node.name} : T. …), declare it before the main term (${node.name} : T;), or check the spelling.`));
 
       return {
         rule,
@@ -1219,7 +1219,7 @@ export class SLTLCTypeChecker extends AstVisitor<InferProofTree> {
         ...scrutineeProof.constraints,
         ...inlProof.constraints,
         ...inrProof.constraints,
-        {left: inlProof.type, right: inrProof.type},
+        {left: inrProof.type, right: inlProof.type, reason: {kind: "expect", subject: node.inr.term, why: "both branches of a case must have the same type"}},
       ],
     };
   }
@@ -1267,7 +1267,7 @@ export class SLTLCTypeChecker extends AstVisitor<InferProofTree> {
       if (resultType === undefined) {
         resultType = branchProof.type;
       } else {
-        constraints.push({left: resultType, right: branchProof.type});
+        constraints.push({left: branchProof.type, right: resultType, reason: {kind: "expect", subject: c.body, why: "all branches of a case must have the same type"}});
       }
     }
 
@@ -1863,7 +1863,7 @@ export class SLTLCTypeChecker extends AstVisitor<InferProofTree> {
       this.recordRun({kind: "let", name: node.name, nodeId: node.id, generalized: true}, valueProof);
       const pos = error instanceof TypeCheckError ? error.pos : undefined;
       const msg = error instanceof Error ? error.message : String(error);
-      this.errorBuffer.push(new TypeCheckError(msg, pos));
+      this.errorBuffer.push(new TypeCheckError(msg, pos, error instanceof TypeCheckError ? error.hint : undefined));
 
       return {
         rule: Rule.CtLet,

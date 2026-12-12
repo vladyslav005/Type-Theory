@@ -171,6 +171,23 @@ export class TypeInferenceEngine {
     return `Expected ${typeToString(expected)}, but got ${typeToString(actual)}.`;
   }
 
+  // What to change, for the clashes students meet most.
+  private hintFor(constraint: Constraint, message: string): string | undefined {
+    const reason = constraint.reason;
+    if (message.startsWith("Occurs check failed")) return "A term can't be applied to itself (e.g. x x): its type would have to contain itself.";
+    if (reason?.kind === "apply") {
+      return message.includes("which is not a function")
+        ? "Only a term of a function type (T₁ → T₂) can be applied. Check the parentheses: application groups to the left, so f g x means (f g) x."
+        : "Make the argument's type match the parameter's: change the argument, or the type in the λ annotation.";
+    }
+    if (reason?.kind === "expect") {
+      if (reason.why.includes("condition")) return "The condition must be a Bool, e.g. iszero n rather than n.";
+      if (reason.why.includes("branches")) return "Give every branch the same type: change this branch or the others.";
+      return "Change this subterm so its type matches the expected one.";
+    }
+    return undefined;
+  }
+
   solve(constraints: Constraint[]): {substitution: Substitution} {
     let substitution: Substitution = new Map();
 
@@ -186,7 +203,7 @@ export class TypeInferenceEngine {
         // Point at the argument or subject the reason names, not the start of the whole application.
         const reason = constraint.reason;
         const pos = (reason?.kind === "apply" ? reason.arg.pos : reason?.kind === "expect" ? reason.subject.pos : undefined) ?? constraint.pos;
-        throw new TypeCheckError(message, pos);
+        throw new TypeCheckError(message, pos, this.hintFor(constraint, message));
       }
     }
 

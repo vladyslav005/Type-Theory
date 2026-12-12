@@ -745,9 +745,9 @@
     "invalid_few": "{{count}} neplatné",
     "invalid_many": "{{count}} neplatného",
     "invalid_other": "{{count}} neplatných",
-    "checkProof": "Skontrolovať dôkaz",
+    "checkProof": "Skontrolovať",
     "exit": "Zavrieť",
-    "resetNode": "Vynulovať tento uzol",
+    "resetNode": "Obnoviť uzol",
     "buildJudgementType": "Zostavte typ tohto sekventu",
     "setType": "Nastaviť typ",
     "contextQuestion": "Čo sa tu pridáva do kontextu?",
@@ -808,7 +808,7 @@
     "btnDownloadJson": "Stiahnuť JSON",
     "btnUploadJson": "Nahrať JSON",
     "btnPasteToEditor": "Vložiť do textového editora",
-    "lectureEditHint": "Strom v štýle prednášky, dá sa upravovať: potiahnutím z modrej bodky pod uzlom pridáte potomka, kliknutím na uzol a potom na ceruzku (alebo dvojklikom) ho premenujete či zmeníte literál na 0/true/false a vybraný uzol či hranu môžete zmazať. Deklarácie a typy sú tu skryté — na ich úpravu prepnite na kartové zobrazenie (tlačidlo vpravo hore).",
+    "lectureEditHint": "Strom v štýle prednášky, dá sa upravovať: kliknutím na čiarkovaný rámček „+“ pod uzlom tam pridáte potomka (alebo potiahnite z modrej bodky). Nad vybraným uzlom sú „Upraviť“ (aj dvojklik), „Vložiť uzol nad“ a „Odstrániť“. Deklarácie a typy sú tu skryté — celý podrobný strom upravíte v kartovom zobrazení (tlačidlo vpravo hore).",
     "lecturePreviewHint": "Náhľad upravovaného AST v podobe stromu z prednášok: iba hlavný výraz, bez deklarácií a typov. Uzly tu nemožno presúvať ani upravovať — ak chcete pokračovať v úpravách, vráťte sa do podrobného zobrazenia tlačidlom v pravom hornom rohu stromu."
   },
   "astNodes": {
@@ -862,7 +862,7 @@
       "record": "Literál záznamu",
       "recordProjection": "Projekcia záznamu (t.l)",
       "ifCondition": "Podmienka (if/then/elseif/else)",
-      "typeVar": "Typová premenná",
+      "typeVar": "Názov typu (Bool, Nat, A)",
       "typeArrow": "Funkčný typ (A→B)",
       "sumType": "Súčtový typ (A+B)",
       "tupleType": "Typ n-tice (A*B)",
@@ -905,9 +905,11 @@
     "deleteSelection": "Zmazať výber (Del)",
     "showMinimap": "Zobraziť minimapu",
     "hideMinimap": "Skryť minimapu",
-    "lectureRename": "Kliknite na uzol a potom na ceruzku (alebo naň dvakrát kliknite) — premenujete ho alebo zmeníte literál.",
+    "lectureRename": "Vyberte uzol a nad ním kliknite na „Upraviť“ (alebo naň dvakrát kliknite) — premenujete ho alebo zmeníte literál.",
     "lectureProgram": "program",
-    "lectureEdit": "Upraviť"
+    "lectureEdit": "Upraviť",
+    "slotAdd": "Kliknutím vyberiete, čo sem pridať",
+    "wrapAbove": "Vložiť uzol nad"
   },
   "evaluationPanel": {
     "limits": {
@@ -1217,7 +1219,7 @@
     "insert": "Vložiť",
     "insertName": "Vložiť meno {{name}}",
     "startTerm": "Štart",
-    "restart": "Znova",
+    "restart": "Obnoviť",
     "instruction": "Vypočítajte ďalší krok pre {{strategy}}: napíšte celý term, ktorý dostanete po jednom kroku redukcie. Kliknutím na podčiarknuté meno v terme zobrazíte jeho definíciu; nastavte myš na časť termu a kliknite s Ctrl (⌘ na Macu) alebo stlačte Alt+I, aby sa vložila do odpovede.",
     "check": "Skontrolovať krok",
     "reopen": "Pokračovať v práci",
@@ -1418,7 +1420,7 @@
     "runTests": "Spustiť testy",
     "testsPassed": "Prešlo {{passed}} z {{total}} testov.",
     "contextTitle": "Definície, ktoré môžete použiť",
-    "astInstructions": "Prvý pridaný uzol je koreň termu; ďalšie uzly pripojte pod neho a doplňte literály (true, false, 0). Uzol if potrebuje vetvu else — pridajte ju priamo na uzle.",
+    "astInstructions": "Prvý pridaný uzol je koreň termu. Pod uzlami sú prázdne miesta ako čiarkované rámčeky „+“ — kliknite na ne a vyberte, čo tam patrí (aj vetvu else pri if). Literál zmeníte cez „Upraviť“ nad vybraným uzlom.",
     "notATerm": "Nie je to term",
     "notATermCorrect": "Správne — toto nie je term jazyka NBL, takže úloha preň nemá odpoveď.",
     "startSolving": "Začať riešiť",
@@ -2090,7 +2092,7 @@
         },
         "build": {
           "title": "Stavanie od nuly",
-          "body": "Tieto ponuky pridávajú nové karty podľa typu uzla. Ťahaním z bodky na spodku karty k vrchu inej karty ich spojíte; pustením na prázdne miesto tam pridáte potomka. Pravým kliknutím kartu duplikujete alebo zmažete; tlačidlá v rohu vracajú, opakujú, automaticky usporiadajú a vycentrujú pohľad."
+          "body": "Tieto ponuky pridávajú nové karty podľa typu uzla. Každé prázdne miesto na karte má malé `+`: kliknutím vyberiete, čo tam pripojiť, a nová karta sa umiestni pod ňu. Ťahať z bodky k inej karte sa dá stále. Pravým kliknutím kartu duplikujete alebo zmažete; tlačidlá v rohu vracajú, opakujú, usporiadajú a vycentrujú pohľad."
         },
         "finish": {
           "title": "To je editor AST",
@@ -2145,15 +2147,15 @@
         "steps": {
           "add": {
             "title": "Pridajte uzol",
-            "body": "Nad plátnom vyberte z ponuky „Termy“ typ uzla. Prvý pridaný uzol je koreň termu."
+            "body": "Prvý uzol vyberte nad plátnom z ponuky „Termy“ — stane sa koreňom termu."
           },
           "connect": {
             "title": "Pripojte potomka",
-            "body": "Potiahnite z bodky na spodku uzla na iný uzol — stane sa jeho potomkom. Keď pustíte na prázdne miesto, vyberiete, aký nový uzol tam pripojiť."
+            "body": "Každé prázdne miesto má `+`: v strome čiarkovaný rámček pod uzlom (napr. `+ then`), v kartách malé `+` pri bodke. Kliknite naň a vyberte, aký uzol tam patrí — pripojí a umiestni sa sám. „Vložiť uzol nad“ nad vybraným uzlom vloží nový uzol nad neho, napr. `succ` medzi `if` a `0`. Ťahať z bodky na iný uzol sa dá stále."
           },
           "edit": {
             "title": "Zmeňte meno alebo literál",
-            "body": "V strome ako v prednáške kliknite na uzol a potom na ceruzku (alebo naň dvakrát kliknite); literál tam prepnete jedným klikom na `0`, `true` alebo `false`. V kartách píšete priamo do poľa uzla."
+            "body": "V strome kliknite na uzol a nad ním na „Upraviť“ (alebo naň dvakrát kliknite); literál tam prepnete jedným klikom na `0`, `true` alebo `false`. V kartách píšete priamo do poľa uzla."
           },
           "views": {
             "title": "Dve zobrazenia",
@@ -2161,7 +2163,7 @@
           },
           "delete": {
             "title": "Zmazanie a krok späť",
-            "body": "Vybraný uzol alebo hranu zmažete klávesom Delete. Chybu vrátite cez Ctrl+Z alebo tlačidlom so šípkou späť na plátne. „Obnoviť“ vymaže celý strom (pýta sa dvakrát)."
+            "body": "Vybraný uzol zmažete tlačidlom „Odstrániť“ nad ním alebo klávesom Delete; hranu vyberte a stlačte Delete. Chybu vrátite cez Ctrl+Z alebo tlačidlom so šípkou späť na plátne. „Obnoviť“ vymaže celý strom (pýta sa dvakrát)."
           },
           "check": {
             "title": "Kontrola",

@@ -3,7 +3,7 @@ import type {AbstractionNodeData} from "@/shared/presentation/flow/types.ts";
 import {typeToString} from "@vladyslav005/tt-core";
 import {Input} from "@/shared/components/ui/input";
 import {cn} from "@/shared/lib/utils";
-import {LimitedHandle} from "./LimitedHandle.tsx";
+import {SlotRow} from "./SlotRow.tsx";
 
 export function AbstractionFlowNode({data, selected}: { data: AbstractionNodeData; selected?: boolean }) {
   return (
@@ -39,28 +39,22 @@ export function AbstractionFlowNode({data, selected}: { data: AbstractionNodeDat
           </div>
         </div>
 
-        <div className="relative">
-          <label className="mb-1 block text-xs font-medium text-muted-foreground">Param Type</label>
-          {data.editable ? (
-            <div className="h-9 rounded-lg border border-dashed border-purple-300 dark:border-purple-700 bg-background/30"/>
-          ) : (
+        {!data.editable && (
+          <div>
+            <label className="mb-1 block text-xs font-medium text-muted-foreground">Param Type</label>
             <div className="rounded-lg border border-purple-200 dark:border-purple-800 bg-background px-3 py-2">
               <code className="text-xs font-mono text-foreground/80">
                 {data.term.paramType ? typeToString(data.term.paramType) : "(inferred)"}
               </code>
             </div>
-          )}
-          <LimitedHandle type="source" position={Position.Right} id="paramType" maxConnections={1}
-            className="!w-3 !h-3 !bg-purple-500 !border-2 !border-background"/>
-        </div>
+          </div>
+        )}
       </div>
 
-      {/* Footer */}
-      <div className="px-4 pb-4 flex items-center justify-between border-t border-purple-500/15 pt-3">
-        <span className="text-xs font-medium text-muted-foreground">body</span>
-        <LimitedHandle type="source" position={Position.Bottom} id="body" maxConnections={1}
-          className="!w-3 !h-3 !bg-purple-500 !border-2 !border-background"/>
-      </div>
+      <SlotRow
+        className="border-purple-500/15" boxClassName="border-purple-200 dark:border-purple-800" labelClassName="text-purple-600 dark:text-purple-400" handleClassName="!w-3 !h-3 !bg-purple-500 !border-2 !border-background"
+        slots={[{id: "paramType", label: "type"}, {id: "body", label: "body"}]}
+      />
     </div>
   );
 }

@@ -6,7 +6,7 @@ import {useTheme} from "next-themes";
 import {cn} from "@/shared/lib/utils.ts";
 import {RunButton} from "@/features/editor/components/RunButton.tsx";
 import { motion } from "framer-motion";
-import {fadeInUp} from "@/features/error-output/components/ErrorOutput.tsx";
+import {fadeInUp} from "@/shared/lib/motion.ts";
 import {Card, CardContent, CardHeader} from "@/shared/components/ui/card.tsx";
 import {Button} from "@/shared/components/ui/button.tsx";
 import {Maximize2, Minimize2} from "lucide-react";

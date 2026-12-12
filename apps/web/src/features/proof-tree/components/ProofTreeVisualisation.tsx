@@ -4,7 +4,7 @@ import {cn, safeJsonStringify} from "@/shared/lib/utils.ts";
 import {useAppSelector} from "@/shared/hooks/reduxHooks.ts";
 import {useProofHooks} from "@/shared/hooks/processProofHooks.ts";
 import {motion} from "framer-motion";
-import {fadeInUp} from "@/features/error-output/components/ErrorOutput.tsx";
+import {fadeInUp} from "@/shared/lib/motion.ts";
 import {Card, CardContent, CardHeader} from "@/shared/components/ui/card.tsx";
 import {Maximize2, Minimize2, ListTree, Info} from "lucide-react";
 import {EmptyState} from "@/shared/components/EmptyState.tsx";

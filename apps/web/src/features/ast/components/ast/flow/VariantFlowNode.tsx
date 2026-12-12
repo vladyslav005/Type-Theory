@@ -1,9 +1,9 @@
 import {Handle, Position} from "@xyflow/react";
-import {Plus, X} from "lucide-react";
+import {Plus} from "lucide-react";
 import type {VariantNodeData} from "@/shared/presentation/flow/types.ts";
 import {Input} from "@/shared/components/ui/input";
 import {cn} from "@/shared/lib/utils";
-import {LimitedHandle} from "./LimitedHandle.tsx";
+import {SlotRow} from "./SlotRow.tsx";
 
 export function VariantFlowNode({data, selected}: { data: VariantNodeData; selected?: boolean }) {
   const editable = !!data.editable;
@@ -37,28 +37,7 @@ export function VariantFlowNode({data, selected}: { data: VariantNodeData; selec
         <span className="text-xs font-semibold text-fuchsia-600 dark:text-fuchsia-400">Variant</span>
       </div>
 
-      <div className="p-4 space-y-2">
-        {data.term.variants.map((v, i) => (
-          <div key={i}
-            className="relative flex items-center justify-between gap-2 rounded-lg border border-fuchsia-200 dark:border-fuchsia-800 bg-background/50 px-3 py-2">
-            {editable ? (
-              <Input value={v.label} onChange={(e) => renameVariant(i, e.target.value)}
-                className="h-6 text-xs font-mono text-fuchsia-700 dark:text-fuchsia-300"/>
-            ) : (
-              <code className="text-xs font-mono font-medium text-fuchsia-600 dark:text-fuchsia-400">{v.label}</code>
-            )}
-            <div className="flex items-center gap-2 shrink-0">
-              {editable && (
-                <button type="button" title="Remove variant" onClick={() => removeVariant(i)}
-                  className="text-fuchsia-600/60 hover:text-destructive transition-colors">
-                  <X className="h-3 w-3"/>
-                </button>
-              )}
-              <LimitedHandle type="source" position={Position.Right} id={`field-${i}`} maxConnections={1}
-                className="!w-3 !h-3 !bg-fuchsia-500 !border-2 !border-background"/>
-            </div>
-          </div>
-        ))}
+      <div className="flex flex-col gap-1 px-4 pt-3 empty:hidden">
         {editable && (
           <button type="button" onClick={addVariant}
             className="flex items-center gap-1 text-xs font-medium text-fuchsia-600 dark:text-fuchsia-400 hover:underline">
@@ -67,11 +46,20 @@ export function VariantFlowNode({data, selected}: { data: VariantNodeData; selec
         )}
       </div>
 
-      <div className="px-4 pb-4 flex items-center justify-between border-t border-fuchsia-500/15 pt-3">
-        <span className="text-xs font-medium text-muted-foreground">as type</span>
-        <LimitedHandle type="source" position={Position.Bottom} id="type" maxConnections={1}
-          className="!w-3 !h-3 !bg-fuchsia-500 !border-2 !border-background"/>
-      </div>
+      <SlotRow
+        className="border-fuchsia-500/15" boxClassName="border-fuchsia-200 dark:border-fuchsia-800" labelClassName="text-fuchsia-600 dark:text-fuchsia-400" handleClassName="!w-3 !h-3 !bg-fuchsia-500 !border-2 !border-background"
+        slots={[
+          ...data.term.variants.map((v, i) => ({
+            id: `field-${i}`,
+            label: editable
+              ? <Input value={v.label} onChange={(e) => renameVariant(i, e.target.value)} className="h-6 w-16 font-mono text-xs"/>
+              : <code className="font-mono">{v.label}</code>,
+            onRemove: editable ? () => removeVariant(i) : undefined,
+            removeTitle: "Remove variant",
+          })),
+          {id: "type", label: "as type"},
+        ]}
+      />
     </div>
   );
 }

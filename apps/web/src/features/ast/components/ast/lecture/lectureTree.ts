@@ -5,7 +5,7 @@ import type {AstFlowGraph, AstFlowNode} from "@/shared/presentation/flow/types.t
 const TYPE_FLOW_TYPES = new Set(["type", "kind"]);
 
 // Edges whose label carries a binder or a field name the node label doesn't show.
-const KEEP_EDGE_LABEL = /^(inl-term|inr-term|case-|field-|elif-)/;
+const KEEP_EDGE_LABEL = /^(inl-term|inr-term|case-|field-)/;
 
 const STATIC_SLOTS: Record<string, string[]> = {
   Program: ["term"],
@@ -142,13 +142,59 @@ function boundBy(term: any, handle: string | null | undefined): string | undefin
   }
 }
 
+// Lecture trees draw `if c1 then t1 elseif c2 then t2 else t3` as `if c1 then t1 else (if c2 then t2 else t3)`:
+// each elseif becomes a drawing-only nested if, chained through else. `nested` maps its slots back to the real if's.
+export interface NestedIf {
+  realId: string;
+  slots: Record<string, string | undefined>;
+}
+
+export function nestElseIf(graph: AstFlowGraph): AstFlowGraph {
+  const nodes: AstFlowNode[] = [];
+  let edges = graph.edges;
+  for (const node of graph.nodes) {
+    const term = (node.data as any)?.term;
+    const count = term?.kind === "IfCondition" ? (term.elif?.length ?? 0) : 0;
+    if (count === 0) {
+      nodes.push(node);
+      continue;
+    }
+    const nestedId = (i: number) => `${node.id}::elseif-${i}`;
+    nodes.push({...node, data: {...node.data, term: {...term, elif: undefined}}} as AstFlowNode);
+    for (let i = 0; i < count; i += 1) {
+      const nested: NestedIf = {realId: node.id, slots: {condition: `elif-${i}-condition`, then: `elif-${i}-then`, else: i === count - 1 ? "else" : undefined}};
+      nodes.push({
+        ...node,
+        id: nestedId(i),
+        selected: false,
+        selectable: false,
+        connectable: false,
+        deletable: false,
+        draggable: false,
+        data: {term: {id: nestedId(i), kind: "IfCondition"}, nested},
+      } as unknown as AstFlowNode);
+    }
+    edges = edges.map((edge) => {
+      if (edge.source !== node.id) return edge;
+      const elif = edge.sourceHandle?.match(/^elif-(\d+)-(condition|then)$/);
+      if (elif) return {...edge, source: nestedId(Number(elif[1])), sourceHandle: elif[2]};
+      if (edge.sourceHandle === "else") return {...edge, source: nestedId(count - 1)};
+      return edge;
+    });
+    const chain = (source: string, target: string): Edge => ({id: `${target}:chain`, source, sourceHandle: "else", target, selectable: false, deletable: false});
+    edges = [...edges, chain(node.id, nestedId(0)), ...Array.from({length: count - 1}, (_, i) => chain(nestedId(i), nestedId(i + 1)))];
+  }
+  return {nodes, edges};
+}
+
 export function isGlobalRef(node: AstFlowNode): boolean {
   return !!(node.data as any)?.globalRef;
 }
 
 // Only the main expression's term tree: no program node, declarations or type annotations.
 // A free variable naming a global declaration unfolds into that declaration's term when its id is in `expanded`.
-export function toLectureGraph(graph: AstFlowGraph, expanded: ReadonlySet<string> = new Set()): AstFlowGraph {
+export function toLectureGraph(fullGraph: AstFlowGraph, expanded: ReadonlySet<string> = new Set()): AstFlowGraph {
+  const graph = nestElseIf(fullGraph);
   const program = graph.nodes.find((node) => node.type === "program");
   const rootId = program
     ? graph.edges.find((edge) => edge.source === program.id && edge.sourceHandle === "term")?.target
@@ -210,7 +256,77 @@ export const TYPE_SLOTS = new Set(["type", "paramType", "typeArg", "paramKind"])
 // The editor's graph shown lecture-style: the main expression and any loose term trees, laid out as a
 // textbook tree. Declarations and types stay in the graph, only hidden; the Program node shows as a
 // placeholder until a main expression is attached to it.
-export function toEditableLectureView(graph: AstFlowGraph): AstFlowGraph {
+// Short names for a slot's placeholder; single-slot nodes just show "+".
+const SLOT_NAMES: Record<string, string> = {
+  condition: "cond", then: "then", else: "else", left: "func", right: "arg",
+  leftOperand: "left", rightOperand: "right", body: "body", value: "value",
+  variable: "of", "inl-term": "inl", "inr-term": "inr", first: "1st", second: "2nd",
+  head: "head", tail: "tail",
+};
+
+function slotName(term: any, slot: string): string | undefined {
+  const elif = slot.match(/^elif-\d+-(condition|then)$/);
+  if (elif) return elif[1] === "condition" ? "elseif" : "then";
+  const indexed = slot.match(/^(field|el|case)-(\d+)$/);
+  if (indexed) {
+    const i = Number(indexed[2]);
+    if (indexed[1] === "el") return String(i + 1);
+    return indexed[1] === "case" ? term.cases?.[i]?.label : (term.fields ?? term.variants)?.[i]?.label;
+  }
+  return SLOT_NAMES[slot];
+}
+
+// Term slots of a node that nothing is attached to yet, in slot order.
+export function emptyTermSlots(nodeId: string, term: any, edges: Edge[]): string[] {
+  const filled = new Set(edges.filter((edge) => edge.source === nodeId).map((edge) => edge.sourceHandle));
+  return lectureSlots(term).filter((slot) => !TYPE_SLOTS.has(slot) && slot !== DEF_SLOT && !filled.has(slot));
+}
+
+export const SLOT_NODE_TYPE = "slot";
+const SLOT_HEIGHT = 24;
+
+// A clickable "+ then" box under a node for each child slot that is still empty.
+function slotPlaceholders(graph: AstFlowGraph, visible: ReadonlySet<string>): {nodes: AstFlowNode[]; edges: Edge[]} {
+  const nodes: AstFlowNode[] = [];
+  const edges: Edge[] = [];
+  for (const node of graph.nodes) {
+    const term = (node.data as any)?.term;
+    if (!visible.has(node.id) || !term) continue;
+    const slots = emptyTermSlots(node.id, term, graph.edges);
+    for (const slot of slots) {
+      const name = lectureSlots(term).filter((s) => !TYPE_SLOTS.has(s)).length === 1 ? undefined : slotName(term, slot);
+      const label = name ? `+ ${name}` : "+";
+      const id = `slot:${node.id}:${slot}`;
+      const nested = (node.data as any)?.nested as NestedIf | undefined;
+      nodes.push({
+        id,
+        type: SLOT_NODE_TYPE,
+        position: {x: 0, y: 0},
+        data: {parentId: nested?.realId ?? node.id, slot: nested?.slots[slot] ?? slot, label},
+        width: Math.max(28, label.length * 8 + 16),
+        height: SLOT_HEIGHT,
+        selectable: false,
+        draggable: false,
+        connectable: false,
+        deletable: false,
+      } as unknown as AstFlowNode);
+      edges.push({
+        id: `${id}:edge`,
+        source: node.id,
+        sourceHandle: slot,
+        target: id,
+        type: "straight",
+        selectable: false,
+        deletable: false,
+        style: {stroke: "var(--color-sky-500)", strokeWidth: 1, strokeDasharray: "4 3", opacity: 0.7},
+      });
+    }
+  }
+  return {nodes, edges};
+}
+
+export function toEditableLectureView(fullGraph: AstFlowGraph, withSlots = false): AstFlowGraph {
+  const graph = nestElseIf(fullGraph);
   const isTerm = (id: string) => {
     const node = graph.nodes.find((n) => n.id === id);
     return !!node && !NON_TERM_FLOW_TYPES.has(node.type as string);
@@ -236,15 +352,25 @@ export function toEditableLectureView(graph: AstFlowGraph): AstFlowGraph {
 
   const shownEdges = graph.edges.filter((edge) => visible.has(edge.source) && visible.has(edge.target) && !TYPE_SLOTS.has(edge.sourceHandle ?? ""));
   const shownEdgeIds = new Set(shownEdges.map((edge) => edge.id));
-  const laidOut = layoutLectureTree(graph.nodes.filter((node) => visible.has(node.id)), shownEdges.map(lectureEdge));
+  const placeholders = withSlots ? slotPlaceholders(graph, visible) : {nodes: [], edges: []};
+  const laidOut = layoutLectureTree(
+    [...graph.nodes.filter((node) => visible.has(node.id)), ...placeholders.nodes],
+    [...shownEdges.map(lectureEdge), ...placeholders.edges],
+  );
   const positions = new Map(laidOut.nodes.map((node) => [node.id, node.position]));
   return {
-    nodes: graph.nodes.map((node) => ({...node, hidden: !visible.has(node.id), draggable: false, position: positions.get(node.id) ?? node.position})),
-    edges: graph.edges.map((edge) => {
-      if (!shownEdgeIds.has(edge.id)) return {...edge, hidden: true};
-      const shown = lectureEdge(edge);
-      return edge.selected ? {...shown, style: {...shown.style, stroke: "var(--color-sky-500)", strokeWidth: 2.5}} : shown;
-    }),
+    nodes: [
+      ...graph.nodes.map((node) => ({...node, hidden: !visible.has(node.id), draggable: false, position: positions.get(node.id) ?? node.position})),
+      ...placeholders.nodes.map((node) => ({...node, position: positions.get(node.id) ?? node.position})),
+    ],
+    edges: [
+      ...graph.edges.map((edge) => {
+        if (!shownEdgeIds.has(edge.id)) return {...edge, hidden: true};
+        const shown = lectureEdge(edge);
+        return edge.selected ? {...shown, style: {...shown.style, stroke: "var(--color-sky-500)", strokeWidth: 2.5}} : shown;
+      }),
+      ...placeholders.edges,
+    ],
   };
 }
 
@@ -253,14 +379,27 @@ const V_GAP = 48;
 const ROOT_GAP = 64;
 
 function nodeSize(node: AstFlowNode): {width: number; height: number} {
+  if ((node.type as string) === SLOT_NODE_TYPE) {
+    const {width, height} = node as {width?: number; height?: number};
+    if (width && height) return {width, height};
+  }
   const measured = (node as any).measured as {width?: number; height?: number} | undefined;
   if (measured?.width && measured?.height) return {width: measured.width, height: measured.height};
   const label = lectureLabel((node.data as any)?.term);
   return {width: Math.max(28, label.length * 12 + 12), height: 32};
 }
 
+export interface TreeLayoutOptions {
+  hGap?: number;
+  vGap?: number;
+  size?: (node: AstFlowNode) => {width: number; height: number};
+  // Left-to-right order of a node's child slots.
+  slotsOf?: (term: any) => string[];
+}
+
 // Classic textbook tree: children in slot order, each parent centred over its first and last child.
-export function layoutLectureTree(nodes: AstFlowNode[], edges: Edge[]): AstFlowGraph {
+export function layoutLectureTree(nodes: AstFlowNode[], edges: Edge[], options: TreeLayoutOptions = {}): AstFlowGraph {
+  const {hGap = H_GAP, vGap = V_GAP, size = nodeSize, slotsOf = lectureSlots} = options;
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const children = new Map<string, string[]>();
   const targets = new Set<string>();
@@ -268,7 +407,7 @@ export function layoutLectureTree(nodes: AstFlowNode[], edges: Edge[]): AstFlowG
   const sorted = edges
     .map((edge, index) => {
       const parent = byId.get(edge.source);
-      const slots = lectureSlots((parent?.data as any)?.term);
+      const slots = slotsOf((parent?.data as any)?.term);
       const slot = edge.sourceHandle ? slots.indexOf(edge.sourceHandle) : -1;
       return {edge, rank: slot === -1 ? slots.length : slot, index};
     })
@@ -280,7 +419,7 @@ export function layoutLectureTree(nodes: AstFlowNode[], edges: Edge[]): AstFlowG
     children.set(edge.source, [...(children.get(edge.source) ?? []), edge.target]);
   }
 
-  const sizes = new Map(nodes.map((node) => [node.id, nodeSize(node)]));
+  const sizes = new Map(nodes.map((node) => [node.id, size(node)]));
   const widths = new Map<string, number>();
   const visiting = new Set<string>();
 
@@ -288,7 +427,7 @@ export function layoutLectureTree(nodes: AstFlowNode[], edges: Edge[]): AstFlowG
     if (visiting.has(id)) return 0;
     visiting.add(id);
     const kids = children.get(id) ?? [];
-    const kidsWidth = kids.reduce((sum, kid) => sum + measure(kid), 0) + Math.max(0, kids.length - 1) * H_GAP;
+    const kidsWidth = kids.reduce((sum, kid) => sum + measure(kid), 0) + Math.max(0, kids.length - 1) * hGap;
     const width = Math.max(sizes.get(id)!.width, kidsWidth);
     widths.set(id, width);
     return width;
@@ -301,11 +440,11 @@ export function layoutLectureTree(nodes: AstFlowNode[], edges: Edge[]): AstFlowG
     const kids = (children.get(id) ?? []).filter((kid) => widths.has(kid) && !positions.has(kid));
     let center = left + subtree / 2;
     if (kids.length > 0) {
-      const kidsWidth = kids.reduce((sum, kid) => sum + widths.get(kid)!, 0) + (kids.length - 1) * H_GAP;
+      const kidsWidth = kids.reduce((sum, kid) => sum + widths.get(kid)!, 0) + (kids.length - 1) * hGap;
       let cursor = left + (subtree - kidsWidth) / 2;
       const centers = kids.map((kid) => {
-        const kidCenter = place(kid, cursor, top + height + V_GAP);
-        cursor += widths.get(kid)! + H_GAP;
+        const kidCenter = place(kid, cursor, top + height + vGap);
+        cursor += widths.get(kid)! + hGap;
         return kidCenter;
       });
       center = (centers[0] + centers[centers.length - 1]) / 2;

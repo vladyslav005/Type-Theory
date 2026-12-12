@@ -1,7 +1,7 @@
 import {Handle, Position} from "@xyflow/react";
 import type {ConsNodeData} from "@/shared/presentation/flow/types.ts";
 import {cn} from "@/shared/lib/utils";
-import {LimitedHandle} from "./LimitedHandle.tsx";
+import {SlotRow} from "./SlotRow.tsx";
 
 export function ConsFlowNode({selected}: { data: ConsNodeData; selected?: boolean }) {
   return (
@@ -19,25 +19,10 @@ export function ConsFlowNode({selected}: { data: ConsNodeData; selected?: boolea
         <span className="text-xs font-semibold text-sky-600 dark:text-sky-400">Cons</span>
       </div>
 
-      <div className="p-4 space-y-2">
-        <div className="relative flex items-center justify-between rounded-lg border border-sky-200 dark:border-sky-800 bg-background/50 px-3 py-2">
-          <span className="text-xs font-medium text-sky-600 dark:text-sky-400">head</span>
-          <LimitedHandle type="source" position={Position.Right} id="head" maxConnections={1}
-            className="!w-3 !h-3 !bg-sky-500 !border-2 !border-background"/>
-        </div>
-
-        <div className="relative flex items-center justify-between rounded-lg border border-sky-200 dark:border-sky-800 bg-background/50 px-3 py-2">
-          <span className="text-xs font-medium text-sky-600 dark:text-sky-400">tail</span>
-          <LimitedHandle type="source" position={Position.Right} id="tail" maxConnections={1}
-            className="!w-3 !h-3 !bg-sky-500 !border-2 !border-background"/>
-        </div>
-
-        <div className="relative flex items-center justify-between rounded-lg border border-sky-200 dark:border-sky-800 bg-background/50 px-3 py-2">
-          <span className="text-xs font-medium text-sky-600 dark:text-sky-400">elem type</span>
-          <LimitedHandle type="source" position={Position.Right} id="type" maxConnections={1}
-            className="!w-3 !h-3 !bg-sky-500 !border-2 !border-background"/>
-        </div>
-      </div>
+      <SlotRow
+        className="border-sky-500/15" boxClassName="border-sky-200 dark:border-sky-800" labelClassName="text-sky-600 dark:text-sky-400" handleClassName="!w-3 !h-3 !bg-sky-500 !border-2 !border-background"
+        slots={[{id: "head", label: "head"}, {id: "tail", label: "tail"}, {id: "type", label: "elem type"}]}
+      />
     </div>
   );
 }

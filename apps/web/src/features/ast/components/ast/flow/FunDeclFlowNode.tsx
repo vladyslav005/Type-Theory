@@ -3,7 +3,7 @@ import type {FunDeclNodeData} from "@/shared/presentation/flow/types.ts";
 import {typeToString} from "@vladyslav005/tt-core";
 import {Input} from "@/shared/components/ui/input";
 import {cn} from "@/shared/lib/utils";
-import {LimitedHandle} from "./LimitedHandle.tsx";
+import {SlotRow} from "./SlotRow.tsx";
 
 export function FunDeclFlowNode({data, selected}: { data: FunDeclNodeData; selected?: boolean }) {
   return (
@@ -39,26 +39,20 @@ export function FunDeclFlowNode({data, selected}: { data: FunDeclNodeData; selec
           </div>
         </div>
 
-        <div className="relative">
-          <label className="mb-1 block text-xs font-medium text-muted-foreground">Type Signature</label>
-          {data.editable ? (
-            <div className="h-9 rounded-lg border border-dashed border-green-300 dark:border-green-700 bg-background/30"/>
-          ) : (
+        {!data.editable && (
+          <div>
+            <label className="mb-1 block text-xs font-medium text-muted-foreground">Type Signature</label>
             <div className="rounded-lg border border-green-200 dark:border-green-800 bg-background px-3 py-2">
               <code className="text-xs font-mono text-foreground/80">{data.term.type ? typeToString(data.term.type) : "(untyped)"}</code>
             </div>
-          )}
-          <LimitedHandle type="source" position={Position.Right} id="type" maxConnections={1}
-            className="!w-3 !h-3 !bg-green-500 !border-2 !border-background"/>
-        </div>
+          </div>
+        )}
       </div>
 
-      {/* Footer */}
-      <div className="px-4 pb-4 flex items-center justify-between border-t border-green-500/15 pt-3">
-        <span className="text-xs font-medium text-muted-foreground">value</span>
-        <LimitedHandle type="source" position={Position.Bottom} id="value" maxConnections={1}
-          className="!w-3 !h-3 !bg-green-500 !border-2 !border-background"/>
-      </div>
+      <SlotRow
+        className="border-green-500/15" boxClassName="border-green-200 dark:border-green-800" labelClassName="text-green-600 dark:text-green-400" handleClassName="!w-3 !h-3 !bg-green-500 !border-2 !border-background"
+        slots={[{id: "type", label: "type"}, {id: "value", label: "value"}]}
+      />
     </div>
   );
 }

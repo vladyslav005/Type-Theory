@@ -9,7 +9,7 @@ const checker = new SLTLCTypeChecker();
 export function typeErrors(program: Program): {type?: string; errors: string[]; typeAliases: Record<string, Type>} {
   checker.setTheories({...DEFAULT_TYPE_THEORY_CONFIG});
   const tree = checker.check(program);
-  const errors = checker.getErrors().map((error) => error.message);
+  const errors = checker.getErrors().map((error) => ("hint" in error && error.hint ? `${error.message} ${error.hint}` : error.message));
   return {type: errors.length === 0 ? typeToString(tree.type) : undefined, errors, typeAliases: checker.getTypeAliases()};
 }
 

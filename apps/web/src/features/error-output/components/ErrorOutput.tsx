@@ -12,21 +12,20 @@ import {OUTPUT_TOAST_ID} from "@/features/error-output/useOutputToasts.ts";
 import {toast} from "sonner";
 import {ViewVisibleContext} from "@/shared/activity/activityClock.ts";
 import {AlertTriangle, Info} from "lucide-react";
-import {TypeCheckError} from "@vladyslav005/tt-core";
+import {ParseSyntaxError, TypeCheckError} from "@vladyslav005/tt-core";
+import {parseHint} from "@/shared/lib/parseHint.ts";
+import {fadeInUp} from "@/shared/lib/motion.ts";
 
 const SEVERITY_ORDER: Record<OutputSeverity, number> = {error: 0, warning: 1, info: 2};
+
+const hintOf = (error: Error): string | undefined =>
+  error instanceof TypeCheckError ? error.hint : error instanceof ParseSyntaxError ? parseHint(error.errors[0]?.message ?? "") : undefined;
 
 export interface ErrorOutputProps {
   className?: string;
   editorRef?: RefObject<TextEditorHandle | null>;
 }
 
-// eslint-disable-next-line react-refresh/only-export-components -- shared across many feature components
-export const fadeInUp = {
-  initial: {opacity: 0, y: 10},
-  animate: {opacity: 1, y: 0},
-  transition: {duration: 0.3},
-};
 
 export function ErrorOutput({
   className,
@@ -105,9 +104,9 @@ export function ErrorOutput({
                     <p className="text-sm text-foreground leading-relaxed">
                       {error.message}
                     </p>
-                    {error instanceof TypeCheckError && error.hint && (
+                    {hintOf(error) && (
                       <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
-                        <span className="font-semibold">{t("errorsPanel.hint")}</span> {error.hint}
+                        <span className="font-semibold">{t("errorsPanel.hint")}</span> {hintOf(error)}
                       </p>
                     )}
                   </div>

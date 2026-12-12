@@ -2,7 +2,7 @@ import {motion} from "framer-motion";
 import {Link, useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {MDXProvider} from "@mdx-js/react";
-import {fadeInUp} from "@/features/error-output/components/ErrorOutput.tsx";
+import {fadeInUp} from "@/shared/lib/motion.ts";
 import {Callout} from "@/features/docs/lectures/blocks/LectureBlocks.tsx";
 import {LAB_REGISTRY, getLabText, resolveLabContent} from "@/features/docs/labs/labRegistry.ts";
 import {labMdxComponents} from "@/features/docs/labs/labComponents.tsx";

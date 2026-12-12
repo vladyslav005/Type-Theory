@@ -6,7 +6,7 @@ import type {EvaluationResult} from "@vladyslav005/tt-core";
 import {useFullscreen} from "@/shared/hooks/useFullscreen.ts";
 import {motion} from "framer-motion";
 import {cn, safeJsonStringify} from "@/shared/lib/utils.ts";
-import {fadeInUp} from "@/features/error-output/components/ErrorOutput.tsx";
+import {fadeInUp} from "@/shared/lib/motion.ts";
 import {Card, CardContent, CardHeader} from "@/shared/components/ui/card.tsx";
 import {Hammer, Maximize2, Minimize2, Play} from "lucide-react";
 import {Tabs, TabsList, TabsTrigger} from "@/shared/components/ui/tabs.tsx";

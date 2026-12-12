@@ -2,7 +2,7 @@ import {useMemo, useState} from "react";
 import {motion} from "framer-motion";
 import {Search, X} from "lucide-react";
 import {cn} from "@/shared/lib/utils.ts";
-import {fadeInUp} from "@/features/error-output/components/ErrorOutput.tsx";
+import {fadeInUp} from "@/shared/lib/motion.ts";
 import {CURRY_HOWARD_CORRESPONDENCE, EVALUATION_RULE_GROUPS, TYPE_RULE_GROUPS, type CurryHowardPair, type RuleDefinition, type RuleGroup} from "@/features/docs/rules/ruleDefinitions.ts";
 import {RuleCard} from "@/features/docs/rules/RuleCard.tsx";
 import {Input} from "@/shared/components/ui/input.tsx";

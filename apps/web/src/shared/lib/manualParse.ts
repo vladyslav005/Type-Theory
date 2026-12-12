@@ -1,5 +1,6 @@
 import {AntlrParserAdapter, ParseSyntaxError, astToText, elaborateBuiltins, isTypeVariableName, typeToString} from "@vladyslav005/tt-core";
 import type {ParseOptions, Program, Term, Type} from "@vladyslav005/tt-core";
+import {withParseHint} from "@/shared/lib/parseHint.ts";
 
 const parser = new AntlrParserAdapter();
 
@@ -11,7 +12,7 @@ const SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉";
 export class ManualParseError extends Error {}
 
 function message(error: unknown): string {
-  if (error instanceof ParseSyntaxError) return error.errors[0]?.message ?? error.message;
+  if (error instanceof ParseSyntaxError) return withParseHint(error.errors[0]?.message ?? error.message);
   return error instanceof Error ? error.message : String(error);
 }
 

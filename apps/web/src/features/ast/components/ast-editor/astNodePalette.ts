@@ -113,7 +113,7 @@ export const AST_NODE_PALETTE: PaletteCategory[] = [
       {
         label: "Types",
         items: [
-          {type: "typeVar", label: "T", title: "Type Variable"},
+          {type: "typeVar", label: "T", title: "Type name (Bool, Nat, A)"},
           {type: "typeArrow", label: "→", title: "Arrow Type (A→B)"},
           {type: "sumType", label: "+", title: "Sum Type (A+B)"},
           {type: "tupleType", label: "⟨*⟩", title: "Tuple Type (A*B)"},

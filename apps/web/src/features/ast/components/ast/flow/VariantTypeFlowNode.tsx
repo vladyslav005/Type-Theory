@@ -1,9 +1,9 @@
 import {Handle, Position} from "@xyflow/react";
-import {Plus, X} from "lucide-react";
+import {Plus} from "lucide-react";
 import type {TypeNodeData} from "@/shared/presentation/flow/types";
 import {Input} from "@/shared/components/ui/input";
 import {cn} from "@/shared/lib/utils";
-import {LimitedHandle} from "./LimitedHandle.tsx";
+import {SlotRow} from "./SlotRow.tsx";
 
 export function VariantTypeFlowNode({data, selected}: { data: TypeNodeData; selected?: boolean }) {
   const term = data.term as Extract<TypeNodeData["term"], {kind: "VariantType"}>;
@@ -38,28 +38,7 @@ export function VariantTypeFlowNode({data, selected}: { data: TypeNodeData; sele
         <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Variant Type</span>
       </div>
 
-      <div className="p-4 space-y-2">
-        {term.variants.map((v, i) => (
-          <div key={i}
-            className="relative flex items-center justify-between gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-background/50 px-3 py-2">
-            {editable ? (
-              <Input value={v.label} onChange={(e) => renameVariant(i, e.target.value)}
-                className="h-6 text-xs font-mono"/>
-            ) : (
-              <code className="text-xs font-mono font-medium text-slate-600 dark:text-slate-400">{v.label}</code>
-            )}
-            <div className="flex items-center gap-2 shrink-0">
-              {editable && (
-                <button type="button" title="Remove variant" onClick={() => removeVariant(i)}
-                  className="text-slate-600/60 hover:text-destructive transition-colors">
-                  <X className="h-3 w-3"/>
-                </button>
-              )}
-              <LimitedHandle type="source" position={Position.Right} id={`field-${i}`} maxConnections={1}
-                className="!w-3 !h-3 !bg-slate-500 !border-2 !border-background"/>
-            </div>
-          </div>
-        ))}
+      <div className="flex flex-col gap-1 px-4 pt-3 empty:hidden">
         {editable && (
           <button type="button" onClick={addVariant}
             className="flex items-center gap-1 text-xs font-medium text-slate-600 dark:text-slate-400 hover:underline">
@@ -67,6 +46,18 @@ export function VariantTypeFlowNode({data, selected}: { data: TypeNodeData; sele
           </button>
         )}
       </div>
+
+      <SlotRow
+        className="border-slate-500/15" boxClassName="border-slate-200 dark:border-slate-800" labelClassName="text-slate-600 dark:text-slate-400" handleClassName="!w-3 !h-3 !bg-slate-500 !border-2 !border-background"
+        slots={term.variants.map((item, i) => ({
+          id: `field-${i}`,
+          label: editable
+            ? <Input value={item.label} onChange={(e) => renameVariant(i, e.target.value)} className="h-6 w-16 font-mono text-xs"/>
+            : <code className="font-mono">{item.label}</code>,
+          onRemove: editable ? () => removeVariant(i) : undefined,
+          removeTitle: "Remove variant",
+        }))}
+      />
     </div>
   );
 }

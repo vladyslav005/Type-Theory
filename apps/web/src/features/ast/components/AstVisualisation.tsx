@@ -6,7 +6,7 @@ import {useAppSelector} from "@/shared/hooks/reduxHooks.ts";
 import {cn, safeJsonStringify} from "@/shared/lib/utils.ts";
 import {Card, CardContent, CardHeader} from "@/shared/components/ui/card.tsx";
 import {motion} from "framer-motion";
-import {fadeInUp} from "@/features/error-output/components/ErrorOutput.tsx";
+import {fadeInUp} from "@/shared/lib/motion.ts";
 import {Maximize2, Minimize2, Copy, ClipboardPaste, Download, Upload, Network} from "lucide-react";
 import {EmptyState} from "@/shared/components/EmptyState.tsx";
 import {Ast} from "@/features/ast/components/ast/Ast.tsx";
@@ -28,7 +28,7 @@ import type {TextEditorHandle} from "@/features/editor/components/TextEditor.tsx
 import {astToText} from "@vladyslav005/tt-core";
 import type {AstFlowGraph} from "@/shared/presentation/flow/types.ts";
 import {useMapAstToFlow} from "@/features/ast/hooks/mapAstToFlow.ts";
-import {layoutAstFlow} from "@/features/ast/hooks/layoutAstFlow.ts";
+import {layoutCardTrees} from "@/features/ast/hooks/layoutAstFlow.ts";
 import {ReactFlowProvider} from "@xyflow/react";
 import {env} from "@/shared/lib/env.ts";
 import {downloadTextFile} from "@/shared/lib/downloadTextFile.ts";
@@ -71,7 +71,7 @@ export function AstVisualisation({
   const {isFullscreen, isPseudoFullscreen, toggle} = useFullscreen(containerRef);
   const [activeTab, setActiveTab] = useState<AstTab>("viewer");
   const [editorStyle, setEditorStyle] = useState<AstViewStyle>("cards");
-  const editorPreview = activeTab === "editor" && editorStyle === "lecture";
+  const editorTree = activeTab === "editor" && editorStyle === "lecture";
   const [highlightOnHover, setHighlightOnHover] = useState(true);
 
   // Clear any lingering highlight when leaving the viewer tab or this panel unmounts —
@@ -114,7 +114,7 @@ export function AstVisualisation({
     setEditorAst(viewerAst);
     const newGraph = mapAstToFlow(viewerAst);
     newGraph.nodes.forEach((node) => {node.data.editable = true;});
-    setGraph(layoutAstFlow(newGraph.nodes, newGraph.edges));
+    setGraph(layoutCardTrees(newGraph.nodes, newGraph.edges));
     astEditorRef.current?.requestFitView();
     signalTour("astFromViewer");
   };
@@ -123,7 +123,7 @@ export function AstVisualisation({
     setEditorAst(program);
     const newGraph = mapAstToFlow(program);
     newGraph.nodes.forEach((node) => {node.data.editable = true;});
-    setGraph(layoutAstFlow(newGraph.nodes, newGraph.edges));
+    setGraph(layoutCardTrees(newGraph.nodes, newGraph.edges));
     astEditorRef.current?.requestFitView();
   };
 
@@ -195,15 +195,11 @@ export function AstVisualisation({
               {activeTab === "editor" && (
                 <TooltipProvider>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    {!editorPreview && (
-                      <>
-                        <ButtonGroup data-tour="ast-palette">
-                          <AstNodePaletteDropdowns onInsert={(type) => astEditorRef.current?.addStandaloneNode(type)} allowedTypes={allowedNodeTypes}/>
-                        </ButtonGroup>
+                    <ButtonGroup data-tour="ast-palette">
+                      <AstNodePaletteDropdowns onInsert={(type) => astEditorRef.current?.addStandaloneNode(type)} allowedTypes={allowedNodeTypes}/>
+                    </ButtonGroup>
 
-                        <ButtonGroupSeparator className="h-6" />
-                      </>
-                    )}
+                    <ButtonGroupSeparator className="h-6" />
 
                     <ButtonGroup>
                       <Tooltip>
@@ -218,7 +214,7 @@ export function AstVisualisation({
 
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <Button variant="outline" size="sm" className="gap-1.5" data-tour="ast-from-viewer" onClick={copyFromViewer} disabled={!viewerAst || editorPreview}>
+                          <Button variant="outline" size="sm" className="gap-1.5" data-tour="ast-from-viewer" onClick={copyFromViewer} disabled={!viewerAst}>
                             <Download className="h-3.5 w-3.5" />
                             {t("astPanel.btnCopyFromViewer")}
                           </Button>
@@ -242,7 +238,7 @@ export function AstVisualisation({
 
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <Button variant="outline" size="sm" className="gap-1.5" onClick={uploadEditorAst} disabled={editorPreview}>
+                          <Button variant="outline" size="sm" className="gap-1.5" onClick={uploadEditorAst}>
                             <Upload className="h-3.5 w-3.5" />
                             {t("astPanel.btnUploadJson")}
                           </Button>
@@ -274,7 +270,7 @@ export function AstVisualisation({
             </div>
 
             {activeTab === "viewer" && hasViewerAst && lectureView && <HelpHint text={t("astPanel.lectureHint")}/>}
-            {editorPreview && <HelpHint text={t("astPanel.lecturePreviewHint")}/>}
+            {editorTree && <HelpHint text={t("astPanel.lectureEditHint")}/>}
             <ProofTreeLimitSettings/>
             <Button
               size="icon"
@@ -321,12 +317,8 @@ export function AstVisualisation({
             <div className="h-full flex flex-col">
               <div className="flex-1 rounded-b-xl border overflow-hidden bg-muted/30">
                 <ReactFlowProvider>
-                  {editorPreview ? (
-                    <Ast AST={editorAst} viewStyle="lecture" onViewStyleChange={(style) => setEditorStyle(style)}/>
-                  ) : (
-                    <AstEditor ref={astEditorRef} graph={graph} setGraph={setGraph} AST={editorAst} setAST={setEditorAst}
-                      allowedTypes={allowedNodeTypes} onPreviewLecture={() => setEditorStyle("lecture")}/>
-                  )}
+                  <AstEditor ref={astEditorRef} graph={graph} setGraph={setGraph} AST={editorAst} setAST={setEditorAst}
+                    allowedTypes={allowedNodeTypes} viewStyle={editorStyle} onViewStyleChange={setEditorStyle}/>
                 </ReactFlowProvider>
               </div>
               {env.VITE_SHOW_DEBUG_DATA && (

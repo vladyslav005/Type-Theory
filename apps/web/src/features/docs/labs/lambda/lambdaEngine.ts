@@ -9,6 +9,7 @@ import {
 } from "@vladyslav005/tt-core";
 import {termsAlphaEqual} from "@/features/evaluation/practice/termCompare.ts";
 import {termKey} from "@/shared/lib/manualParse.ts";
+import {withParseHint} from "@/shared/lib/parseHint.ts";
 
 // Frozen copy of the editor prelude as the labs were written against (tru/fls/test/fixx):
 // task terms and saved answers depend on these exact names, so it must not follow the editor's.
@@ -62,7 +63,7 @@ const evaluator = new Evaluator(5000, {maximumTermSize: 5000, timeLimitMs: 1000}
 type Parsed = {ok: true; program: Program; term: Term} | {ok: false; message: string};
 
 function messageOf(error: unknown): string {
-  if (error instanceof ParseSyntaxError) return error.errors[0]?.message ?? error.message;
+  if (error instanceof ParseSyntaxError) return withParseHint(error.errors[0]?.message ?? error.message);
   return error instanceof Error ? error.message : String(error);
 }
 

@@ -111,10 +111,10 @@ export function ProofTreeBuilder({toolbarTarget}: {toolbarTarget?: HTMLElement |
         </p>
       </div>
       <div className="flex items-center gap-2">
-        <Button size="sm" data-tour="proof-check" onClick={() => { session.update((entry) => ({...entry, checks: entry.checks + 1})); dispatch(checkProof()); }}>{t("proofBuilder.checkProof")}</Button>
         {hasChecks(studentTree) && (
           <Button size="sm" variant="outline" onClick={() => dispatch(clearProofChecks())}>{t("manualBuilder.clearMarks")}</Button>
         )}
+        <Button size="sm" data-tour="proof-check" onClick={() => { session.update((entry) => ({...entry, checks: entry.checks + 1})); dispatch(checkProof()); }}>{t("proofBuilder.checkProof")}</Button>
       </div>
     </>
   );

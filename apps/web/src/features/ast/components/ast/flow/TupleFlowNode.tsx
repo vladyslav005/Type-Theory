@@ -1,8 +1,8 @@
 import {Handle, Position} from "@xyflow/react";
-import {Plus, X} from "lucide-react";
+import {Plus} from "lucide-react";
 import type {TupleNodeData} from "@/shared/presentation/flow/types.ts";
 import {cn} from "@/shared/lib/utils";
-import {LimitedHandle} from "./LimitedHandle.tsx";
+import {SlotRow} from "./SlotRow.tsx";
 
 export function TupleFlowNode({data, selected}: { data: TupleNodeData; selected?: boolean }) {
   const editable = !!data.editable;
@@ -31,26 +31,8 @@ export function TupleFlowNode({data, selected}: { data: TupleNodeData; selected?
         <span className="text-xs font-semibold text-lime-600 dark:text-lime-400">Tuple</span>
       </div>
 
-      <div className="p-4 space-y-2">
-        {data.term.elements.map((_, i) => (
-          <div key={i}
-            className="relative flex items-center justify-between rounded-lg border border-lime-200 dark:border-lime-800 bg-background/50 px-3 py-2">
-            <span className="text-xs font-medium text-lime-600 dark:text-lime-400">#{i + 1}</span>
-            <div className="flex items-center gap-2">
-              {editable && (
-                <button type="button" title="Remove element" onClick={() => removeElement(i)}
-                  className="text-lime-600/60 hover:text-destructive transition-colors">
-                  <X className="h-3 w-3"/>
-                </button>
-              )}
-              <LimitedHandle type="source" position={Position.Right} id={`el-${i}`} maxConnections={1}
-                className="!w-3 !h-3 !bg-lime-500 !border-2 !border-background"/>
-            </div>
-          </div>
-        ))}
-        {data.term.elements.length === 0 && (
-          <div className="text-xs text-muted-foreground italic">empty tuple</div>
-        )}
+      <div className="flex flex-col gap-1 px-4 pt-3 empty:hidden">
+        {data.term.elements.length === 0 && <div className="text-xs italic text-muted-foreground">empty tuple</div>}
         {editable && (
           <button type="button" onClick={addElement}
             className="flex items-center gap-1 text-xs font-medium text-lime-600 dark:text-lime-400 hover:underline">
@@ -58,6 +40,16 @@ export function TupleFlowNode({data, selected}: { data: TupleNodeData; selected?
           </button>
         )}
       </div>
+
+      <SlotRow
+        className="border-lime-500/15" boxClassName="border-lime-200 dark:border-lime-800" labelClassName="text-lime-600 dark:text-lime-400" handleClassName="!w-3 !h-3 !bg-lime-500 !border-2 !border-background"
+        slots={data.term.elements.map((_, i) => ({
+          id: `el-${i}`,
+          label: `#${i + 1}`,
+          onRemove: editable ? () => removeElement(i) : undefined,
+          removeTitle: "Remove element",
+        }))}
+      />
     </div>
   );
 }

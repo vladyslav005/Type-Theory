@@ -32,7 +32,7 @@ Status legend: ✅ fixed (`957318d`, `0ca459e`) · 🟡 fixed, uncommitted · �
 | B2 | Lecture-style tree mode: no way to rename, not clear it's possible only in the card mode — add a hint | 1 | ✅ | Same pencil; hint mentions it |
 | B3 | Lab tree editor: `else` connected on screen but not in the result, then errors | 1 | ✅ | `graphToAst` reads a connected `else` |
 | B4 | "Nepripojený uzol" error for an unused node outside the visible canvas | 1 | ✅ | View zooms out to show the loose nodes on check |
-| B5 | No undo in the tree editor; no way to add a node into a branch | 1 | ✅ / ⬜ | Typing into a field is now one undo step; adding into a branch not looked at |
+| B5 | No undo in the tree editor; no way to add a node into a branch | 1 | 🟡 | Undo exists (Ctrl+Z). New: "Vložiť uzol nad" in the selected node's toolbar, in both views |
 | B6 | Lab 4 derivation editor: canvas relayouts and the first keystrokes are lost | 1 | ✅ | Plain input takes the keys until Monaco is ready |
 | B7 | Formulas shown as raw LaTeX (lectures, derivations); trees/rules/steps not shown in lectures | 3 | ✅ / ❓ | MathJax served by the app instead of a CDN. "Nothing shown in lectures" not reproduced |
 | B8 | Language menu doesn't close after choosing, page inactive until Esc | 1 | ✅ | |
@@ -49,10 +49,10 @@ Status legend: ✅ fixed (`957318d`, `0ca459e`) · 🟡 fixed, uncommitted · �
 
 | # | Report / suggestion | Mentions | Status | Notes |
 |---|---|---|---|---|
-| C1 | Error messages unclear, don't say what is wrong — add a hint what to fix | 3 | ⬜ | |
+| C1 | Error messages unclear, don't say what is wrong — add a hint what to fix | 3 | 🟡 | Hints (English, like the messages) for wrong argument type, applying a non-function, mismatched branches, if-condition not Bool, self-application, variable not in scope, and the common parser errors; shown in the errors panel and appended in lab messages |
 | C2 | Error messages in Slovak | 5 | 🚫 | Decided not to localize errors |
 | C3 | Some tasks report an error, but the solution doesn't explain how it should be | 1 | 🟡 partly | "Not a term" solutions say why no rule applies and where the parser stopped (was empty in evaluate tasks). Other solutions not reviewed |
-| C4 | Error in a `case` branch: mark the specific branch | 1 | ⬜ | |
+| C4 | Error in a `case` branch: mark the specific branch | 1 | 🟡 | Both `case` kinds: "…both/all branches of a case must have the same type", pointing at the offending branch |
 | C5 | Check intermediate steps; more worked examples step by step | 1 | ⬜ | Practice already has "Skontrolovať krok"; more worked examples = content |
 
 ## 4. Notation and consistency
@@ -69,13 +69,13 @@ Status legend: ✅ fixed (`957318d`, `0ca459e`) · 🟡 fixed, uncommitted · �
 
 | # | Report / suggestion | Mentions | Status |
 |---|---|---|---|
-| U1 | UI generally unintuitive, too many features at once, inconsistent buttons, doesn't follow common UI conventions; "go through all editors again" | 6 | 🟡 partly: one action-bar convention across lab/lecture widgets (see tests). Editor workspace and AST/derivation redesigns still open |
-| U2 | AST editor: too many controls, `if` branches sideways while others go top/bottom, doesn't look like a tree | 1 | ⬜ |
-| U3 | Two different tree editors (lab vs. "Učenie"), different behaviour | 1 | ⬜ |
-| U4 | Creating nodes in the tree builder is slow — faster adding | 2 | ⬜ |
-| U5 | Typing derivation: Γ retyped by hand in every node; long terms make a very wide tree | 1 | ⬜ |
+| U1 | UI generally unintuitive, too many features at once, inconsistent buttons, doesn't follow common UI conventions; "go through all editors again" | 6 | 🟡 partly: one action-bar convention across lab/lecture widgets; same names for check/reset in all editors ("Skontrolovať", "Obnoviť"); AST toolbar trimmed, node actions appear on selection |
+| U2 | AST editor: too many controls, `if` branches sideways while others go top/bottom, doesn't look like a tree | 1 | 🟡 Box select and minimap removed. All cards now have their child slots in one row at the bottom (15 cards had side connectors: `if`, `case`, `λ`, declarations, records, tuples, variants…); the layout puts children under them in the same order, so edges don't cross |
+| U3 | Two different tree editors (lab vs. "Učenie"), different behaviour | 1 | 🟡 Main editor's tree view is now the same editable tree as labs (was a read-only preview); cards stay for the full, detailed AST |
+| U4 | Creating nodes in the tree builder is slow — faster adding | 2 | 🟡 Every empty slot has a `+` (dashed box in the tree, small `+` by the dot on cards): click → menu → node attached and placed automatically. Drag still works |
+| U5 | Typing derivation: Γ retyped by hand in every node; long terms make a very wide tree | 1 | 🚫 Decided not to change the derivation editor this semester |
 | U6 | NBL proof tree only tests picking the rule, not the judgement — "tests only reading the first word" | 1 | ⬜ |
-| U7 | STLC typing in this editor is very hard to use | 2 | ⬜ |
+| U7 | STLC typing in this editor is very hard to use | 2 | 🚫 Same decision as U5 |
 | U8 | Alt+I to insert is unintuitive — use Ctrl+click (like JetBrains) | 1 | 🟡 Ctrl/⌘+click added, Alt+I kept; guides updated |
 | U9 | Why is "Výstup" the first option in the editor if it's for checking, not the user | 1 | ❓ |
 | U10 | Not clear what finishes a task | 2 | 🟡 Flag line "Hotovo, keď …" in every lab task type |
@@ -96,6 +96,32 @@ Status legend: ✅ fixed (`957318d`, `0ca459e`) · 🟡 fixed, uncommitted · �
   reading notes. One student plans to use it before the exam.
 - Some parts give good feedback and help learning — "once oriented, it went fine".
 - "Nothing to remove."
+
+## Still left
+
+**Before release**
+- Nothing since `5175219` is committed or tried in the browser: the AST editor rework (slot rows on 15 cards, `+` boxes, node toolbar, "Vložiť uzol nad", tree layout, editable tree in the main editor, nested `elseif`), button renames, error hints, the `case` error position, and the declared-variable fix in core. Go through "To test before release" below; the AST editor carries the most risk.
+- Production build check: `npm run build` + `npm run preview` (MathJax files, the rebuilt core).
+
+**Open bugs / needs a repro**
+- B7 — "trees/rules/steps not shown in lectures": not reproduced; MathJax fix may cover it.
+- B15 — long pasted declaration gives only "no viable alternative": needs the student's input (a parse hint now shows, but the cause is unknown).
+- N5 — `plus` in "Definície": it is there; ask which list was meant.
+- U9 — "why is Výstup the first option": unclear which control is meant.
+
+**Partly done**
+- Errors (B12, C1, C3): hints cover the common type and parser errors only, in English; other errors have no hint, and errors outside type inference / `case` may still point at 1:1. Lab solutions other than "not a term" don't explain the mistake.
+- AST editor (U1–U4): cards are still a free canvas you can drag on (kept on purpose); the palette is always visible; the tree view can't edit types or declarations (use cards); `AstEditor.tsx` is still ~1,600 lines.
+- Button consistency (U1): check/reset names and order are unified; undo exists only in the AST editor; the evaluation practice keeps its own step toolbar.
+
+**Not started**
+- N2 keep parentheses around arguments in printed terms; N3 one notation across lectures, editor and labs.
+- U6 NBL proof tree only tests picking the rule name.
+- C5 / F4 more step-by-step worked examples; F1 hover tooltips on bold terms; F2 clearer task descriptions; F3 text that reads as AI-generated.
+
+**Decided not to do**
+- C2 Slovak error messages.
+- U5 / U7 derivation editor (premises and Γ by hand, wide trees).
 
 ---
 
@@ -137,4 +163,24 @@ Checked so far only in scripts (lab solutions, step replays) — click through i
 - [ ] U1 — AST builder (lab 1 and lectures): new `?` guide (6 steps, sk/en/uk) replaces the ⓘ tooltip; in labs the instruction text is shown above the canvas.
 - [ ] U1 — Lab 4 evaluate: the `Nie je správne typovaný` verdict shows right under the buttons, above the step practice.
 - [ ] U1 — Editor proof-tree panel (syntax builder): `Vymazať označenia` · `Obnoviť` · `Skontrolovať dôkaz`. Lecture MiniWorkspace and reduction-strategy explorer: `Obnoviť` before the main button.
+- [ ] AST `+` (tree) — Lab 1 tree task: add `if` from "Termy" → dashed `+ cond` `+ then` `+ else` boxes appear under it; click one → menu lists only allowed types with symbol + name; pick → node attached, tree re-laid out, box gone. Build a whole term this way and "Skontrolovať" accepts it.
+- [ ] AST `+` (cards) — Main editor AST panel, cards: every empty connector has a small `+` beside its dot (not shown once connected, not shown in the read-only viewer tab); the program card's "Declarations" keeps its `+` for adding more. Click → same menu → the parent's tree is re-laid out top-down (children in slot order, parent centred), its root stays put, other trees don't move; works for type/kind slots too.
+- [ ] AST `+` — Dragging from a dot onto a node still connects; dropping on empty canvas opens the same menu and puts the node where it was dropped. Escape / "Zrušiť" / clicking the canvas closes the menu. Ctrl+Z undoes an add.
+- [ ] AST `+` — Placeholder boxes can't be selected, dragged or deleted and never count in "Skontrolovať".
+- [ ] AST tree — Selecting a node that has a name/value shows a small "Upraviť" toolbar above it (instead of the round pencil); same size at any zoom; double-click still works; literal → `0`/`true`/`false`.
+- [ ] AST toolbar — Canvas toolbar no longer has box select or minimap (Shift+drag still box-selects). Labs: undo, redo, center, delete; main editor also "Vymazať všetko" and the view switch.
+- [ ] AST — Editor tour "Editor AST" still completes (cards: "Upravte uzol" via the literal field); "Stavanie od nuly" text mentions the `+`.
+- [ ] AST — Saved lab trees from before still load and check the same.
+- [ ] AST menu — Open the `+` menu near the right and bottom edges of the canvas (lab task box, docked editor panel, fullscreen): it is never cut off or covered, flips up/left when there's no room; a click anywhere else or Escape closes it.
+- [ ] AST layout — "Usporiadať" and loading a tree ("Načítať z prehliadača", JSON upload) give the same top-down layout: declarations left of the main term, no overlapping cards.
+- [ ] AST cards — Every card with children shows them as a row of labelled boxes at the bottom, each with its dot (and `+` when empty): `if` (`if` `then` [`elseif` `then`…] `else`, × on elseif/else), `case` (`of`, `inl x ⇒`, `inr y ⇒` with name inputs), variant `case`, `λ`/`λ_` (`type`, `body`), declarations (`type`, `value`), `cons`, record/tuple/variant and their types (fields with inputs and ×, "add field" above). No connector on a card's side any more.
+- [ ] AST cards — "Usporiadať" / `+` add: children sit under the card in the same left-to-right order as its slot row; no edges cross. Load a program with `if … elseif …`, a record and a `case` from the viewer and check.
+- [ ] AST cards — Read-only viewer tab still shows the same cards with types as text (λ parameter type, declaration types), and existing saved trees / lab answers load unchanged (connector ids didn't change).
+- [ ] AST viewer — "Prehliadač" tab, card view of `(if false then 100 elseif true then 200 else 300) : Nat`: branches left to right in order, no crossing edges.
+- [ ] AST lecture tree — the same term in the tree views (viewer and editor) draws as `if false / 100 / (if true / 200 / 300)`, no edge labels; in the editable tree a `+` under the nested `if` fills the real elseif slot; the nested `if` can't be selected or deleted.
+- [ ] AST main editor — Editor tab, switch to the tree: it is editable (same as labs): `+` boxes, "Upraviť", palette; "Načítať z prehliadača" and "Nahrať JSON" work in both views.
+- [ ] AST node toolbar — select a term node in the tree or a card: toolbar "Upraviť" (tree, named nodes), "Vložiť uzol nad", "Odstrániť". "Vložiť uzol nad" → pick `succ` above `0` → `succ` sits between parent and `0`, tree re-laid out; Ctrl+Z undoes. The canvas delete button only appears for edge or multi-node selections.
+- [ ] Buttons — derivation builders (editor build mode, syntax builder, lab trees) say "Skontrolovať" (was "Skontrolovať dôkaz") and list "Vymazať označenia" before it; evaluation practice start-over is "Obnoviť" (was "Znova", same name as redo); node reset is "Obnoviť uzol". sk/en/uk.
+- [ ] Errors — `case (inl 0 as Nat + Bool) || inl n => n || inr b => b` underlines `b` with "…both branches of a case must have the same type" and a hint; `(λ x : Bool . x) 0`, `true false`, `λ x : Nat . y`, `if 0 then true else false` each show a hint line in the errors panel.
+- [ ] Errors — parse errors show a hint: `λ x : Bool x` (missing `.`), `(λ x : Bool . x true` (missing `)`), `∧` (unknown character), lab 4 t5 (left over after a term); the same hints appear in lab "Nedá sa prečítať" messages.
 

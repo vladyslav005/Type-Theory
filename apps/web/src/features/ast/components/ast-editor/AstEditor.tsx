@@ -1,5 +1,6 @@
 import type {Program} from "@vladyslav005/tt-core";
-import {useCallback, useMemo, useState, useEffect, useRef, forwardRef, useImperativeHandle} from "react";
+import {useCallback, useMemo, useState, useEffect, useLayoutEffect, useRef, forwardRef, useImperativeHandle} from "react";
+import {createPortal} from "react-dom";
 import {useTranslation} from "react-i18next";
 import {
   applyEdgeChanges,
@@ -7,7 +8,6 @@ import {
   addEdge,
   ReactFlow,
   Background,
-  MiniMap,
   Panel,
   SelectionMode,
   type NodeTypes,
@@ -31,11 +31,9 @@ import {TypeAliasDeclFlowNode} from "@/features/ast/components/ast/flow/TypeAlia
 import {LiteralFlowNode} from "@/features/ast/components/ast/flow/LiteralFlowNode.tsx";
 import {Button} from "@/shared/components/ui/button.tsx";
 import {Input} from "@/shared/components/ui/input.tsx";
-import {Popover, PopoverContent, PopoverTrigger} from "@/shared/components/ui/popover.tsx";
 import {graphToAst} from "@/features/ast/hooks/graphToAst";
-import {layoutAstFlow} from "@/features/ast/hooks/layoutAstFlow.ts";
+import {layoutCardTrees} from "@/features/ast/hooks/layoutAstFlow.ts";
 import {useFitViewOnChange} from "@/features/ast/hooks/useFitViewOnChange.ts";
-import type {TyArrow, TyIdentifier} from "@vladyslav005/tt-core";
 import {TyIdentifierFlowNode} from "@/features/ast/components/ast/flow/TyIdentifierFlowNode";
 import {TyArrowFlowNode} from "@/features/ast/components/ast/flow/TyArrowFlowNode";
 import {SumTypeFlowNode} from "@/features/ast/components/ast/flow/SumTypeFlowNode";
@@ -78,13 +76,16 @@ import {UnfoldFlowNode} from "@/features/ast/components/ast/flow/UnfoldFlowNode"
 import {RecursiveTypeFlowNode} from "@/features/ast/components/ast/flow/RecursiveTypeFlowNode";
 import {KindStarFlowNode} from "@/features/ast/components/ast/flow/KindStarFlowNode.tsx";
 import {KindArrowFlowNode} from "@/features/ast/components/ast/flow/KindArrowFlowNode.tsx";
-import {Undo2, Redo2, LayoutGrid, Crosshair, Trash2, Eraser, Map as MapIcon, BoxSelect} from "lucide-react";
+import {Undo2, Redo2, LayoutGrid, Crosshair, Trash2, Eraser} from "lucide-react";
 import {Tip} from "@/shared/components/Tip.tsx";
 import {AstStyleToggle} from "@/features/ast/components/ast/lecture/AstStyleToggle.tsx";
 import {LectureEditableNode} from "@/features/ast/components/ast/lecture/LectureEditableNode.tsx";
-import {toEditableLectureView} from "@/features/ast/components/ast/lecture/lectureTree.ts";
+import {emptyTermSlots, SLOT_NODE_TYPE, toEditableLectureView} from "@/features/ast/components/ast/lecture/lectureTree.ts";
+import {withNodeActions} from "@/features/ast/components/ast/flow/NodeActions.tsx";
+import {LectureSlotNode} from "@/features/ast/components/ast/lecture/LectureSlotNode.tsx";
+import {AddChildContext} from "@/features/ast/components/ast/flow/addChildContext.ts";
 import type {AstViewStyle} from "@/features/ast/hooks/useAstViewStyle.ts";
-import {TERM_NODE_TYPES} from "@/features/ast/components/ast-editor/astNodePalette.ts";
+import {AST_NODE_PALETTE, TERM_NODE_TYPES} from "@/features/ast/components/ast-editor/astNodePalette.ts";
 
 const HANDLE_LABELS: Record<string, string> = {
   "global-decl": "decl",
@@ -120,8 +121,6 @@ export interface AstProps {
   allowedTypes?: string[],
   // Builders keep only the essential tools: no box select, clear-all (they have Reset) or minimap.
   compactToolbar?: boolean,
-  // Switches to a separate, read-only lecture preview (the Editor tab).
-  onPreviewLecture?: () => void,
   // "lecture" shows the same graph as a textbook tree, still editable (lab builders); omitted means cards.
   viewStyle?: AstViewStyle,
   onViewStyleChange?: (style: AstViewStyle) => void,
@@ -214,7 +213,26 @@ const nodeTypes: NodeTypes = {
   unfold: UnfoldFlowNode,
 } as NodeTypes;
 
-const lectureNodeTypes: NodeTypes = Object.fromEntries(Object.keys(nodeTypes).map((key) => [key, LectureEditableNode]));
+// Cards get the selected-node toolbar ("insert a node above") around them.
+const cardNodeTypes: NodeTypes = Object.fromEntries(Object.entries(nodeTypes).map(([key, Card]) => [key, withNodeActions(Card as any)]));
+
+// Nodes that are not terms: no "insert above" for them.
+const NON_TERM_NODE_TYPES = new Set(["program", "funDecl", "varDecl", "typeAliasDecl", "typeConstructorDecl", "type", "kind", SLOT_NODE_TYPE]);
+
+const lectureNodeTypes: NodeTypes = {
+  ...Object.fromEntries(Object.keys(nodeTypes).map((key) => [key, LectureEditableNode])),
+  [SLOT_NODE_TYPE]: LectureSlotNode,
+};
+
+const PALETTE_ITEMS = new Map(AST_NODE_PALETTE.flatMap((category) => category.groups.flatMap((group) => group.items)).map((item) => [item.type, item]));
+
+
+// Whether a new node of this type has a term slot, so it can be inserted above another node.
+function hasChildSlot(nodeType: string): boolean {
+  if (nodeType === "abstraction" || nodeType === "application") return true;
+  const skeleton = makeDefaultTermNode(nodeType, "probe");
+  return !!skeleton && emptyTermSlots("probe", skeleton.term, []).length > 0;
+}
 
 type AddOnDropKind = "decl" | "term" | "type" | "kind" | "kindOrType";
 
@@ -613,7 +631,6 @@ export const AstEditor = forwardRef<AstEditorHandle, AstProps>(function AstEdito
   setGraph,
   allowedTypes,
   compactToolbar = false,
-  onPreviewLecture,
   viewStyle = "cards",
   onViewStyleChange,
 }, ref) {
@@ -628,30 +645,73 @@ export const AstEditor = forwardRef<AstEditorHandle, AstProps>(function AstEdito
   useFitViewOnChange(fitToken);
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => requestFitView(), [viewStyle, requestFitView]);
-  const displayGraph = useMemo(() => (lecture ? toEditableLectureView(graph) : graph), [graph, lecture]);
 
-  // When on, a left-drag on empty canvas draws a marquee that selects the nodes it covers;
-  // panning moves to the middle/right mouse button. Shift-drag still marquees in either mode.
-  const [marqueeSelect, setMarqueeSelect] = useState(false);
 
   const [newNodeType_] = useState<string>("variable");
   const pendingAstRef = useRef<Program | null>(null);
-  const [showMiniMap, setShowMiniMap] = useState(false);
 
+  // The slot the add menu fills: from a "+" (placed automatically) or a connector dropped on empty canvas (placed there).
   const [connectDraft, setConnectDraft] = useState<null | {
     source: string;
     sourceHandle: string;
     kind: AddOnDropKind;
     clientX: number;
     clientY: number;
+    dropped?: boolean;
   }>(null);
 
   const [dropPopupPos, setDropPopupPos] = useState<null | { x: number; y: number }>(null);
 
-  const [addOnDropChoice, setAddOnDropChoice] = useState<string | null>(null);
-  const [addOnDropOpen, setAddOnDropOpen] = useState(false);
   const [addOnDropSearch, setAddOnDropSearch] = useState("");
-  const addOnDropTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  // The add menu is drawn at page level, at the click, so no panel around the canvas can clip or cover it.
+  const menuPosition = useCallback((clientX: number, clientY: number) => ({x: clientX, y: clientY}), []);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [menuPlacement, setMenuPlacement] = useState<{left: number; top: number} | null>(null);
+
+  // The node "insert above" puts a new parent over; the menu then lists parent types.
+  const [wrapTarget, setWrapTarget] = useState<string | null>(null);
+
+  const closeMenu = useCallback(() => {
+    setConnectDraft(null);
+    setWrapTarget(null);
+    setDropPopupPos(null);
+    setAddOnDropSearch("");
+  }, []);
+
+  const openWrapMenu = useCallback((nodeId: string, clientX: number, clientY: number) => {
+    setConnectDraft(null);
+    setWrapTarget(nodeId);
+    setAddOnDropSearch("");
+    setDropPopupPos(menuPosition(clientX, clientY));
+  }, [menuPosition]);
+
+  // Set further down; the node toolbars only call it on click.
+  const deleteNodeRef = useRef<(nodeId: string) => void>(() => {});
+
+  const displayGraph = useMemo(() => {
+    const view = lecture ? toEditableLectureView(graph, true) : graph;
+    return {
+      ...view,
+      nodes: view.nodes.map((node) => {
+        if (node.hidden || (node.type as string) === SLOT_NODE_TYPE || (node.data as any)?.nested) return node;
+        const onDelete = node.type === "program" ? undefined : () => deleteNodeRef.current(node.id);
+        const onWrap = NON_TERM_NODE_TYPES.has(node.type as string) ? undefined : (x: number, y: number) => openWrapMenu(node.id, x, y);
+        return {...node, data: {...node.data, onWrap, onDelete}};
+      }),
+    };
+  }, [graph, lecture, openWrapMenu]);
+
+  // A "+" on an empty slot: the add menu for exactly that slot.
+  const openSlotMenu = useCallback((parentId: string, slot: string, clientX: number, clientY: number) => {
+    const parent = rf.getNodes().find((n) => n.id === parentId);
+    const kind = expectedChildKind((parent?.data as any)?.term?.kind, slot);
+    if (!kind) return;
+    setAddOnDropSearch("");
+    setWrapTarget(null);
+    setConnectDraft({source: parentId, sourceHandle: slot, kind, clientX, clientY});
+    setDropPopupPos(menuPosition(clientX, clientY));
+  }, [rf, menuPosition]);
 
   const [nodeCtxMenu, setNodeCtxMenu] = useState<null | { x: number; y: number; nodeId: string }>(null);
 
@@ -812,6 +872,143 @@ export const AstEditor = forwardRef<AstEditorHandle, AstProps>(function AstEdito
     }));
   }, [graph.nodes, setGraph, updateNodeTerm]);
 
+  // A fresh node of a palette type, wired for editing.
+  const buildNode = useCallback((nodeType: string, id: string, position: {x: number; y: number}): AstFlowGraph["nodes"][number] => {
+    const make = (): any => {
+      if (nodeType === "program") {
+        return {
+          id, type: "program", position,
+          data: {
+            term: { id, kind: "Program", globals: [] },
+            editable: true,
+            onChange: (patch: any) => updateNodeTerm(id, patch),
+          },
+        };
+      }
+      if (nodeType === "funDecl") {
+        return {
+          id, type: "funDecl", position,
+          data: {
+            term: {
+              id, kind: "FunDecl", name: "f",
+              type: { id: `${id}-type`, kind: "TyIdentifier", name: "T" },
+              value: { id: `${id}-value`, kind: "Var", name: "x" },
+            },
+            editable: true,
+            onChange: (patch: any) => updateNodeTerm(id, patch),
+          },
+        };
+      }
+      if (nodeType === "varDecl") {
+        return {
+          id, type: "varDecl", position,
+          data: {
+            term: {
+              id, kind: "VarDecl", name: "x",
+              type: { id: `${id}-type`, kind: "TyIdentifier", name: "T" },
+              value: { id: `${id}-value`, kind: "Var", name: "x" },
+            },
+            editable: true,
+            onChange: (patch: any) => updateNodeTerm(id, patch),
+          },
+        };
+      }
+      if (nodeType === "typeAliasDecl") {
+        return {
+          id, type: "typeAliasDecl", position,
+          data: {
+            term: {
+              id, kind: "TypeAliasDecl", name: "MyType",
+              type: { id: `${id}-type`, kind: "TyIdentifier", name: "T" },
+            },
+            editable: true,
+            onChange: (patch: any) => updateNodeTerm(id, patch),
+          },
+        };
+      }
+      if (nodeType === "abstraction") {
+        return {
+          id, type: "abstraction", position,
+          data: {
+            term: {
+              id, kind: "Abs", param: "x",
+              paramType: { id: `${id}-paramType`, kind: "TyIdentifier", name: "T" },
+              body: { id: `${id}-body`, kind: "Var", name: "x" },
+              type: { id: `${id}-type`, kind: "TyIdentifier", name: "T" },
+            },
+            editable: true,
+            onChange: (patch: any) => updateNodeTerm(id, patch),
+          },
+        };
+      }
+      if (nodeType === "application") {
+        return {
+          id, type: "application", position,
+          data: {
+            term: {
+              id, kind: "App",
+              func: { id: `${id}-func`, kind: "Var", name: "f" },
+              arg: { id: `${id}-arg`, kind: "Var", name: "x" },
+            },
+            editable: true,
+            onChange: (patch: any) => updateNodeTerm(id, patch),
+          },
+        };
+      }
+      if (nodeType === "literal") {
+        return {
+          id, type: "literal", position,
+          data: {
+            term: { id, kind: "Lit", value: 0 },
+            editable: true,
+            onChange: (patch: any) => updateNodeTerm(id, patch),
+          },
+        };
+      }
+      if (nodeType === "typeVar") {
+        return {
+          id, type: "type", position,
+          data: {
+            term: { id, kind: "TyIdentifier", name: "T" },
+            editable: true,
+            onChange: (patch: any) => updateNodeTerm(id, patch),
+          },
+        };
+      }
+      if (nodeType === "typeArrow") {
+        return {
+          id, type: "type", position,
+          data: {
+            term: {
+              id, kind: "TyArrow",
+              from: { id: `${id}-from`, kind: "TyIdentifier", name: "A" },
+              to: { id: `${id}-to`, kind: "TyIdentifier", name: "B" },
+            },
+            editable: true,
+            onChange: (patch: any) => updateNodeTerm(id, patch),
+          },
+        };
+      }
+      const skeleton = makeDefaultTermNode(nodeType, id);
+      if (skeleton) {
+        return {
+          id, type: skeleton.type, position,
+          data: { term: skeleton.term, editable: true, onChange: (patch: any) => updateNodeTerm(id, patch) },
+        };
+      }
+
+      return {
+        id, type: "variable", position,
+        data: {
+          term: { id, kind: "Var", name: "x" },
+          editable: true,
+          onChange: (patch: any) => updateNodeTerm(id, patch),
+        },
+      };
+    };
+    return make();
+  }, [updateNodeTerm]);
+
   const addStandaloneNode = useCallback((nodeType?: string) => {
     let newNodeType = newNodeType_;
     if (nodeType) {
@@ -831,145 +1028,19 @@ export const AstEditor = forwardRef<AstEditorHandle, AstProps>(function AstEdito
     const cascade = (graph.nodes.length % 8) * 24;
     const position = {x: viewportCenter.x - 80 + cascade, y: viewportCenter.y - 40 + cascade};
 
-    const makeNode = () => {
-      if (newNodeType === "program") {
-        return {
-          id, type: "program", position,
-          data: {
-            term: { id, kind: "Program", globals: [] },
-            editable: true,
-            onChange: (patch: any) => updateNodeTerm(id, patch),
-          }
-        };
-      }
-      if (newNodeType === "funDecl") {
-        return {
-          id, type: "funDecl", position,
-          data: {
-            term: {
-              id, kind: "FunDecl", name: "f",
-              type: { id: `${id}-type`, kind: "TyIdentifier", name: "T" },
-              value: { id: `${id}-value`, kind: "Var", name: "x" },
-            },
-            editable: true,
-            onChange: (patch: any) => updateNodeTerm(id, patch),
-          },
-        };
-      }
-      if (newNodeType === "varDecl") {
-        return {
-          id, type: "varDecl", position,
-          data: {
-            term: {
-              id, kind: "VarDecl", name: "x",
-              type: { id: `${id}-type`, kind: "TyIdentifier", name: "T" },
-              value: { id: `${id}-value`, kind: "Var", name: "x" },
-            },
-            editable: true,
-            onChange: (patch: any) => updateNodeTerm(id, patch),
-          },
-        };
-      }
-      if (newNodeType === "typeAliasDecl") {
-        return {
-          id, type: "typeAliasDecl", position,
-          data: {
-            term: {
-              id, kind: "TypeAliasDecl", name: "MyType",
-              type: { id: `${id}-type`, kind: "TyIdentifier", name: "T" },
-            },
-            editable: true,
-            onChange: (patch: any) => updateNodeTerm(id, patch),
-          },
-        };
-      }
-      if (newNodeType === "abstraction") {
-        return {
-          id, type: "abstraction", position,
-          data: {
-            term: {
-              id, kind: "Abs", param: "x",
-              paramType: { id: `${id}-paramType`, kind: "TyIdentifier", name: "T" },
-              body: { id: `${id}-body`, kind: "Var", name: "x" },
-              type: { id: `${id}-type`, kind: "TyIdentifier", name: "T" },
-            },
-            editable: true,
-            onChange: (patch: any) => updateNodeTerm(id, patch),
-          },
-        };
-      }
-      if (newNodeType === "application") {
-        return {
-          id, type: "application", position,
-          data: {
-            term: {
-              id, kind: "App",
-              func: { id: `${id}-func`, kind: "Var", name: "f" },
-              arg: { id: `${id}-arg`, kind: "Var", name: "x" },
-            },
-            editable: true,
-            onChange: (patch: any) => updateNodeTerm(id, patch),
-          },
-        };
-      }
-      if (newNodeType === "literal") {
-        return {
-          id, type: "literal", position,
-          data: {
-            term: { id, kind: "Lit", value: 0 },
-            editable: true,
-            onChange: (patch: any) => updateNodeTerm(id, patch),
-          }
-        };
-      }
-      if (newNodeType === "typeVar") {
-        const ty: TyIdentifier = { id, kind: "TyIdentifier", name: "T" };
-        return {
-          id, type: "type", position,
-          data: { term: ty, editable: true, onChange: (patch: any) => updateNodeTerm(id, patch) },
-        };
-      }
-      if (newNodeType === "typeArrow") {
-        const ty: TyArrow = {
-          id, kind: "TyArrow",
-          from: { id: `${id}-from`, kind: "TyIdentifier", name: "A" },
-          to: { id: `${id}-to`, kind: "TyIdentifier", name: "B" },
-        };
-        return {
-          id, type: "type", position,
-          data: { term: ty, editable: true, onChange: (patch: any) => updateNodeTerm(id, patch) },
-        };
-      }
-      const skeleton = makeDefaultTermNode(newNodeType, id);
-      if (skeleton) {
-        return {
-          id, type: skeleton.type, position,
-          data: { term: skeleton.term, editable: true, onChange: (patch: any) => updateNodeTerm(id, patch) },
-        };
-      }
-
-      return {
-        id, type: "variable", position,
-        data: {
-          term: { id, kind: "Var", name: "x" },
-          editable: true,
-          onChange: (patch: any) => updateNodeTerm(id, patch),
-        },
-      };
-    };
 
     snapshotHistory(graph);
     setGraph((prevGraph) => ({
       ...prevGraph,
-      nodes: [...prevGraph.nodes, makeNode() as AstFlowGraph["nodes"][number]],
+      nodes: [...prevGraph.nodes, buildNode(newNodeType, id, position)],
     }));
-  }, [graph, newNodeType_, rf, setGraph, snapshotHistory, updateNodeTerm]);
+  }, [graph, newNodeType_, rf, setGraph, snapshotHistory, buildNode]);
 
   useImperativeHandle(ref, () => ({addStandaloneNode, requestFitView}), [addStandaloneNode, requestFitView]);
 
   const autoLayout = useCallback(() => {
     snapshotHistory(graph);
-    setGraph((prev) => layoutAstFlow(prev.nodes, prev.edges));
+    setGraph((prev) => layoutCardTrees(prev.nodes, prev.edges));
   }, [graph, setGraph, snapshotHistory]);
 
   const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([]);
@@ -1001,6 +1072,9 @@ export const AstEditor = forwardRef<AstEditorHandle, AstProps>(function AstEdito
       edges: prev.edges.filter((e) => e.source !== nodeId && e.target !== nodeId),
     }));
   }, [graph, setGraph, snapshotHistory]);
+  useEffect(() => {
+    deleteNodeRef.current = deleteNode;
+  }, [deleteNode]);
 
   const duplicateNode = useCallback((nodeId: string) => {
     snapshotHistory(graph);
@@ -1220,7 +1294,16 @@ export const AstEditor = forwardRef<AstEditorHandle, AstProps>(function AstEdito
     });
   }, []);
 
-  const onPaneClick = useCallback(() => setNodeCtxMenu(null), []);
+  const onPaneClick = useCallback(() => {
+    setNodeCtxMenu(null);
+    closeMenu();
+  }, [closeMenu]);
+
+  const onNodeClick = useCallback((event: React.MouseEvent, node: Node) => {
+    if (node.type !== SLOT_NODE_TYPE) return;
+    const {parentId, slot} = node.data as {parentId: string; slot: string};
+    openSlotMenu(parentId, slot, event.clientX, event.clientY);
+  }, [openSlotMenu]);
 
   const onConnectStart: OnConnectStart = useCallback((_, params) => {
     if (!params.nodeId || !params.handleId) return;
@@ -1236,7 +1319,6 @@ export const AstEditor = forwardRef<AstEditorHandle, AstProps>(function AstEdito
       clientX: 0,
       clientY: 0,
     });
-    setAddOnDropChoice(null);
   }, [rf]);
 
   const onConnectEnd: OnConnectEnd = useCallback((event) => {
@@ -1244,188 +1326,95 @@ export const AstEditor = forwardRef<AstEditorHandle, AstProps>(function AstEdito
 
     const targetIsPane = (event.target as HTMLElement | null)?.classList?.contains("react-flow__pane");
     if (!targetIsPane) {
-      setConnectDraft(null);
-      setDropPopupPos(null);
-      setAddOnDropOpen(false);
+      closeMenu();
       return;
     }
 
     const e = event as MouseEvent;
-    const rect = wrapperRef.current?.getBoundingClientRect();
-    if (!rect) return;
+    setConnectDraft((prev) => (prev ? {...prev, clientX: e.clientX, clientY: e.clientY, dropped: true} : prev));
+    setDropPopupPos(menuPosition(e.clientX, e.clientY));
+  }, [connectDraft, closeMenu, menuPosition]);
 
-    setConnectDraft((prev) => (prev ? { ...prev, clientX: e.clientX, clientY: e.clientY } : prev));
-    setDropPopupPos({
-      x: Math.max(8, e.clientX - rect.left + 8),
-      y: Math.max(8, e.clientY - rect.top + 8),
+  const showAddOnDrop = Boolean((connectDraft || wrapTarget) && dropPopupPos);
+
+  // "Insert above": the new node takes the target's place under its parent, the target becomes its first child.
+  const commitWrap = useCallback((choice: string) => {
+    const target = graph.nodes.find((n) => n.id === wrapTarget);
+    if (!target) return closeMenu();
+    const id = `wrap-${choice}-${Date.now()}`;
+    const node = buildNode(choice, id, target.position);
+    const slot = emptyTermSlots(id, (node.data as any)?.term, [])[0];
+    if (!slot) return closeMenu();
+    snapshotHistory(graph);
+    setGraph((prev) => {
+      const incoming = prev.edges.find((e) => e.target === target.id);
+      let edges = prev.edges.filter((e) => e !== incoming);
+      const link = (source: string, sourceHandle: string | null | undefined, to: string, label: Edge["label"]) => {
+        const connection: Connection = {source, sourceHandle: sourceHandle ?? null, target: to, targetHandle: null};
+        edges = addEdge({...connection, label}, edges);
+      };
+      if (incoming) link(incoming.source, incoming.sourceHandle, id, incoming.label);
+      link(id, slot, target.id, HANDLE_LABELS[slot]);
+      const nodes = [...prev.nodes.map((n) => (n.selected ? {...n, selected: false} : n)), {...node, selected: true}];
+      const next = {...prev, ...layoutCardTrees(nodes, edges, id)};
+      pendingAstRef.current = graphToAst(next);
+      return next;
     });
-    setAddOnDropOpen(true);
-  }, [connectDraft]);
+    closeMenu();
+  }, [graph, wrapTarget, buildNode, snapshotHistory, setGraph, closeMenu]);
 
-  const showAddOnDrop = Boolean(connectDraft && dropPopupPos);
+  // Kept inside the window: flipped above or to the left of the click when it doesn't fit.
+  useLayoutEffect(() => {
+    if (!showAddOnDrop || !dropPopupPos || !menuRef.current) {
+      setMenuPlacement(null);
+      return;
+    }
+    const {width, height} = menuRef.current.getBoundingClientRect();
+    const margin = 8;
+    const left = dropPopupPos.x + margin + width <= window.innerWidth ? dropPopupPos.x + margin : Math.max(margin, dropPopupPos.x - width - margin);
+    const top = dropPopupPos.y + margin + height <= window.innerHeight ? dropPopupPos.y + margin : Math.max(margin, dropPopupPos.y - height - margin);
+    setMenuPlacement({left, top});
+  }, [showAddOnDrop, dropPopupPos]);
 
+  // A click anywhere outside the menu, or Escape, closes it.
   useEffect(() => {
     if (!showAddOnDrop) return;
-    const t = window.setTimeout(() => {
-      addOnDropTriggerRef.current?.focus();
-    }, 0);
-    return () => window.clearTimeout(t);
-  }, [showAddOnDrop]);
+    const onPointerDown = (e: PointerEvent) => {
+      if (!menuRef.current?.contains(e.target as globalThis.Node)) closeMenu();
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeMenu();
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [showAddOnDrop, closeMenu]);
 
   const commitAddNodeOnDrop = useCallback((choice: string) => {
     if (!connectDraft) return;
-
-    const position = rf.screenToFlowPosition({
-      x: connectDraft.clientX,
-      y: connectDraft.clientY,
-    });
-
-    const nodeType = choice as any;
-    const id = `drop-${nodeType}-${Date.now()}`;
-
-    const node = ((): any => {
-      if (nodeType === "funDecl") {
-        return {
-          id, type: "funDecl", position,
-          data: {
-            term: {
-              id, kind: "FunDecl", name: "f",
-              type: { id: `${id}-type`, kind: "TyIdentifier", name: "T" },
-              value: { id: `${id}-value`, kind: "Var", name: "x" },
-            },
-            editable: true,
-            onChange: (patch: any) => updateNodeTerm(id, patch),
-          },
-        };
-      }
-      if (nodeType === "varDecl") {
-        return {
-          id, type: "varDecl", position,
-          data: {
-            term: {
-              id, kind: "VarDecl", name: "x",
-              type: { id: `${id}-type`, kind: "TyIdentifier", name: "T" },
-              value: { id: `${id}-value`, kind: "Var", name: "x" },
-            },
-            editable: true,
-            onChange: (patch: any) => updateNodeTerm(id, patch),
-          },
-        };
-      }
-      if (nodeType === "typeAliasDecl") {
-        return {
-          id, type: "typeAliasDecl", position,
-          data: {
-            term: {
-              id, kind: "TypeAliasDecl", name: "MyType",
-              type: { id: `${id}-type`, kind: "TyIdentifier", name: "T" },
-            },
-            editable: true,
-            onChange: (patch: any) => updateNodeTerm(id, patch),
-          },
-        };
-      }
-      if (nodeType === "abstraction") {
-        return {
-          id, type: "abstraction", position,
-          data: {
-            term: {
-              id, kind: "Abs", param: "x",
-              paramType: { id: `${id}-paramType`, kind: "TyIdentifier", name: "T" },
-              body: { id: `${id}-body`, kind: "Var", name: "x" },
-              type: { id: `${id}-type`, kind: "TyIdentifier", name: "T" },
-            },
-            editable: true,
-            onChange: (patch: any) => updateNodeTerm(id, patch),
-          },
-        };
-      }
-      if (nodeType === "application") {
-        return {
-          id, type: "application", position,
-          data: {
-            term: {
-              id, kind: "App",
-              func: { id: `${id}-func`, kind: "Var", name: "f" },
-              arg: { id: `${id}-arg`, kind: "Var", name: "x" },
-            },
-            editable: true,
-            onChange: (patch: any) => updateNodeTerm(id, patch),
-          },
-        };
-      }
-      if (nodeType === "literal") {
-        return {
-          id, type: "literal", position,
-          data: {
-            term: { id, kind: "Lit", value: 0 },
-            editable: true,
-            onChange: (patch: any) => updateNodeTerm(id, patch),
-          },
-        };
-      }
-      if (nodeType === "typeVar") {
-        return {
-          id, type: "type", position,
-          data: {
-            term: { id, kind: "TyIdentifier", name: "T" },
-            editable: true,
-            onChange: (patch: any) => updateNodeTerm(id, patch),
-          },
-        };
-      }
-      if (nodeType === "typeArrow") {
-        return {
-          id, type: "type", position,
-          data: {
-            term: {
-              id, kind: "TyArrow",
-              from: { id: `${id}-from`, kind: "TyIdentifier", name: "A" },
-              to: { id: `${id}-to`, kind: "TyIdentifier", name: "B" },
-            },
-            editable: true,
-            onChange: (patch: any) => updateNodeTerm(id, patch),
-          },
-        };
-      }
-      const skeleton = makeDefaultTermNode(nodeType, id);
-      if (skeleton) {
-        return {
-          id, type: skeleton.type, position,
-          data: { term: skeleton.term, editable: true, onChange: (patch: any) => updateNodeTerm(id, patch) },
-        };
-      }
-
-      return {
-        id, type: "variable", position,
-        data: {
-          term: { id, kind: "Var", name: "x" },
-          editable: true,
-          onChange: (patch: any) => updateNodeTerm(id, patch),
-        },
-      };
-    })();
-
-    const connection: Connection = {
-      source: connectDraft.source,
-      sourceHandle: connectDraft.sourceHandle,
-      target: id,
-      targetHandle: null,
-    };
-    const label = connectDraft.sourceHandle ? HANDLE_LABELS[connectDraft.sourceHandle] : undefined;
+    const parent = graph.nodes.find((n) => n.id === connectDraft.source);
+    // A dropped connector puts the node where it was dropped; a "+" re-lays out the parent's tree top-down.
+    const placeByLayout = !connectDraft.dropped && !!parent;
+    const position = placeByLayout
+      ? {x: parent.position.x, y: parent.position.y + (parent.measured?.height ?? 200) + 80}
+      : rf.screenToFlowPosition({x: connectDraft.clientX, y: connectDraft.clientY});
+    const id = `drop-${choice}-${Date.now()}`;
+    const node = buildNode(choice, id, position);
+    const connection: Connection = {source: connectDraft.source, sourceHandle: connectDraft.sourceHandle, target: id, targetHandle: null};
+    const label = HANDLE_LABELS[connectDraft.sourceHandle];
 
     snapshotHistory(graph);
-    setGraph((prev) => ({
-      ...prev,
-      nodes: [...prev.nodes, node],
-      edges: addEdge({ ...connection, label }, prev.edges),
-    }));
-
-    setConnectDraft(null);
-    setDropPopupPos(null);
-    setAddOnDropChoice(null);
-    setAddOnDropOpen(false);
-  }, [connectDraft, graph, rf, setGraph, snapshotHistory, updateNodeTerm]);
+    setGraph((prev) => {
+      const added = {...prev, nodes: [...prev.nodes, node], edges: addEdge({...connection, label}, prev.edges)};
+      const next = placeByLayout ? {...added, ...layoutCardTrees(added.nodes, added.edges, connectDraft.source)} : added;
+      pendingAstRef.current = graphToAst(next);
+      return next;
+    });
+    closeMenu();
+  }, [connectDraft, graph, rf, setGraph, snapshotHistory, buildNode, closeMenu]);
 
   return (
     <div
@@ -1434,75 +1423,65 @@ export const AstEditor = forwardRef<AstEditorHandle, AstProps>(function AstEdito
       className="relative"
       onKeyDown={onEditorKeyDown}
     >
-      {/* Drop-to-create popup */}
-      {showAddOnDrop && dropPopupPos && (
+      {/* Add menu: a "+" on an empty slot, or a connector dropped on empty canvas */}
+      {showAddOnDrop && dropPopupPos && createPortal(
         <div
-          className="absolute z-50 rounded-md border bg-background p-2 shadow-md"
-          style={{ left: dropPopupPos.x, top: dropPopupPos.y }}
+          ref={menuRef}
+          className="fixed z-[100] w-60 rounded-md border bg-popover p-2 text-popover-foreground shadow-md"
+          style={menuPlacement ?? {left: dropPopupPos.x + 8, top: dropPopupPos.y + 8, visibility: "hidden"}}
         >
-          <div className="text-xs text-muted-foreground mb-2">{t("astEditor.insertNode")}</div>
-          <Popover
-            open={addOnDropOpen}
-            onOpenChange={(o) => {
-              setAddOnDropOpen(o);
-              if (!o) setAddOnDropSearch("");
-            }}
-          >
-            <PopoverTrigger asChild>
-              <Button ref={addOnDropTriggerRef} variant="outline" className="w-44 justify-start font-normal">
-                {addOnDropChoice ?? t("astEditor.selectNode")}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-56 p-2" align="start">
-              <Input
-                autoFocus
-                value={addOnDropSearch}
-                onChange={(e) => setAddOnDropSearch(e.target.value)}
-                placeholder={t("astEditor.searchNodeTypes")}
-                className="h-8 text-xs mb-2"
-              />
-              <div className="max-h-64 overflow-y-auto space-y-0.5">
-                {(() => {
-                  const options = (connectDraft ? VALID_NODE_TYPES_BY_KIND[connectDraft.kind] : [])
-                    .filter((type) => !allowedTypes || allowedTypes.includes(type));
-                  const q = addOnDropSearch.trim().toLowerCase();
-                  const filtered = q ? options.filter((nt) => nt.toLowerCase().includes(q)) : options;
-                  if (filtered.length === 0) {
-                    return <p className="text-xs text-muted-foreground px-2 py-1.5">{t("astEditor.noMatchingNodeTypes")}</p>;
-                  }
-                  return filtered.map((nt) => (
-                    <button
-                      key={nt}
-                      type="button"
-                      onClick={() => {
-                        setAddOnDropChoice(nt);
-                        commitAddNodeOnDrop(nt);
-                      }}
-                      className="w-full text-left font-mono text-xs px-2 py-1.5 rounded hover:bg-accent transition-colors"
-                    >
-                      {nt}
-                    </button>
-                  ));
-                })()}
-              </div>
-            </PopoverContent>
-          </Popover>
-          <div className="mt-2 flex justify-end">
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                setConnectDraft(null);
-                setDropPopupPos(null);
-                setAddOnDropChoice(null);
-                setAddOnDropOpen(false);
-                setAddOnDropSearch("");
-              }}
-            >
-              {t("astEditor.cancel")}
-            </Button>
+          <div className="mb-1.5 text-xs text-muted-foreground">{t(wrapTarget ? "astEditor.wrapAbove" : "astEditor.insertNode")}</div>
+          {(() => {
+            const options = (wrapTarget ? TERM_NODE_TYPES.filter(hasChildSlot) : connectDraft ? VALID_NODE_TYPES_BY_KIND[connectDraft.kind] : [])
+              .filter((type) => !allowedTypes || allowedTypes.includes(type));
+            const describe = (type: string) => {
+              const item = PALETTE_ITEMS.get(type);
+              return {label: item?.label ?? type, title: t(`astNodes.items.${type}`, item?.title ?? type)};
+            };
+            const q = addOnDropSearch.trim().toLowerCase();
+            const filtered = q
+              ? options.filter((type) => {
+                const {label, title} = describe(type);
+                return [type, label, title].some((text) => text.toLowerCase().includes(q));
+              })
+              : options;
+            return (
+              <>
+                {options.length > 8 && (
+                  <Input
+                    autoFocus
+                    value={addOnDropSearch}
+                    onChange={(e) => setAddOnDropSearch(e.target.value)}
+                    placeholder={t("astEditor.searchNodeTypes")}
+                    className="mb-1.5 h-8 text-xs"
+                  />
+                )}
+                <div className="max-h-64 space-y-0.5 overflow-y-auto">
+                  {filtered.length === 0 && <p className="px-2 py-1.5 text-xs text-muted-foreground">{t("astEditor.noMatchingNodeTypes")}</p>}
+                  {filtered.map((type, i) => {
+                    const {label, title} = describe(type);
+                    return (
+                      <button
+                        key={type}
+                        type="button"
+                        autoFocus={i === 0 && options.length <= 8}
+                        onClick={() => (wrapTarget ? commitWrap(type) : commitAddNodeOnDrop(type))}
+                        className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs transition-colors hover:bg-accent focus:bg-accent focus:outline-none"
+                      >
+                        <span className="w-10 shrink-0 rounded border bg-muted/40 px-1 text-center font-mono font-bold">{label}</span>
+                        <span className="truncate">{title}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            );
+          })()}
+          <div className="mt-1.5 flex justify-end">
+            <Button size="sm" variant="ghost" onClick={closeMenu}>{t("astEditor.cancel")}</Button>
           </div>
-        </div>
+        </div>,
+        document.fullscreenElement ?? document.body,
       )}
 
       {/* Node context menu */}
@@ -1527,6 +1506,7 @@ export const AstEditor = forwardRef<AstEditorHandle, AstProps>(function AstEdito
         </div>
       )}
 
+      <AddChildContext.Provider value={openSlotMenu}>
       <ReactFlow
         nodes={displayGraph.nodes}
         edges={displayGraph.edges}
@@ -1536,20 +1516,20 @@ export const AstEditor = forwardRef<AstEditorHandle, AstProps>(function AstEdito
         onNodesDelete={onNodesDelete}
         onEdgesDelete={onEdgesDelete}
         onSelectionChange={onSelectionChange as any}
-        nodeTypes={lecture ? lectureNodeTypes : nodeTypes}
+        nodeTypes={lecture ? lectureNodeTypes : cardNodeTypes}
         nodesDraggable={!lecture}
         onConnectStart={onConnectStart}
         onConnectEnd={onConnectEnd}
         onConnect={onConnect}
         isValidConnection={isValidConnection}
         onNodeContextMenu={onNodeContextMenu}
+        onNodeClick={onNodeClick}
         onPaneClick={onPaneClick}
         nodesConnectable={true}
         deleteKeyCode={null}
         panActivationKeyCode={null}
-        selectionOnDrag={marqueeSelect}
         selectionMode={SelectionMode.Partial}
-        panOnDrag={marqueeSelect ? [1, 2] : true}
+        panOnDrag
         colorMode={resolvedTheme === "dark" ? "dark" : "light"}
         defaultEdgeOptions={{
           labelStyle: { fontSize: 10 },
@@ -1561,7 +1541,6 @@ export const AstEditor = forwardRef<AstEditorHandle, AstProps>(function AstEdito
       >
         <Panel position="top-right">
           <div className="flex gap-2">
-            {onPreviewLecture && <AstStyleToggle style="cards" onChange={onPreviewLecture}/>}
             {onViewStyleChange && <AstStyleToggle style={viewStyle} onChange={onViewStyleChange}/>}
             <Tip label={t("astEditor.undo")}>
               <Button size="icon" variant="secondary" onClick={undo} className="shadow-lg hover:shadow-xl transition-shadow">
@@ -1580,26 +1559,19 @@ export const AstEditor = forwardRef<AstEditorHandle, AstProps>(function AstEdito
                 </Button>
               </Tip>
             )}
-            {!compactToolbar && (
-              <Tip label={marqueeSelect ? t("astEditor.marqueeOn") : t("astEditor.marqueeOff")}>
-                <Button size="icon" variant={marqueeSelect ? "secondary" : "outline"} onClick={() => setMarqueeSelect((prev) => !prev)}
-                  className="shadow-lg hover:shadow-xl transition-shadow">
-                  <BoxSelect className="h-4 w-4" />
-                </Button>
-              </Tip>
-            )}
             <Tip label={t("astEditor.centerView")}>
               <Button size="icon" variant="secondary" onClick={() => rf.fitView()} className="shadow-lg hover:shadow-xl transition-shadow">
                 <Crosshair className="h-4 w-4" />
               </Button>
             </Tip>
-            <Tip label={t("astEditor.deleteSelection")}>
-              <Button size="icon" variant="secondary" onClick={deleteSelection}
-                disabled={selectedNodeIds.length === 0 && selectedEdgeIds.length === 0}
-                className="shadow-lg hover:shadow-xl transition-shadow">
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </Tip>
+            {/* A single node deletes from its own toolbar; this is for edges and multi-selections. */}
+            {(selectedEdgeIds.length > 0 || selectedNodeIds.length > 1) && (
+              <Tip label={t("astEditor.deleteSelection")}>
+                <Button size="icon" variant="secondary" onClick={deleteSelection} className="shadow-lg hover:shadow-xl transition-shadow">
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </Tip>
+            )}
             {!compactToolbar && (
               <>
                 <Tip label={t("astEditor.clearAll")}>
@@ -1607,48 +1579,13 @@ export const AstEditor = forwardRef<AstEditorHandle, AstProps>(function AstEdito
                     <Eraser className="h-4 w-4" />
                   </Button>
                 </Tip>
-                <Tip label={showMiniMap ? t("astEditor.hideMinimap") : t("astEditor.showMinimap")}>
-                  <Button size="icon" variant={showMiniMap ? "secondary" : "outline"} onClick={() => setShowMiniMap((prev) => !prev)}
-                    className="shadow-lg hover:shadow-xl transition-shadow">
-                    <MapIcon className="h-4 w-4" />
-                  </Button>
-                </Tip>
               </>
             )}
           </div>
         </Panel>
         {!lecture && <Background />}
-        {showMiniMap && !lecture && <MiniMap
-          className="bg-background! border-border!"
-          nodeColor={(node) => {
-            if (node.type === 'program') return 'hsl(var(--primary))';
-            if (node.type === 'funDecl') return 'hsl(142, 71%, 45%)';
-            if (node.type === 'varDecl') return 'hsl(189, 85%, 44%)';
-            if (node.type === 'abstraction') return 'hsl(270, 55%, 55%)';
-            if (node.type === 'application') return 'hsl(217, 91%, 60%)';
-            if (node.type === 'variable') return 'hsl(142, 71%, 45%)';
-            if (node.type === 'literal') return 'hsl(38, 92%, 50%)';
-            if (node.type === 'inl') return 'hsl(347, 77%, 50%)';
-            if (node.type === 'inr') return 'hsl(330, 81%, 60%)';
-            if (node.type === 'ifCondition') return 'hsl(189, 94%, 43%)';
-            if (node.type === 'case') return 'hsl(239, 84%, 67%)';
-            if (node.type === 'variantCase') return 'hsl(258, 90%, 66%)';
-            if (node.type === 'variant') return 'hsl(292, 84%, 61%)';
-            if (node.type === 'ascribe') return 'hsl(173, 80%, 40%)';
-            if (node.type === 'tupleProjection' || node.type === 'tuple') return 'hsl(84, 81%, 44%)';
-            if (node.type === 'recordProjection' || node.type === 'record') return 'hsl(25, 95%, 53%)';
-            if (node.type === 'sequencing') return 'hsl(199, 89%, 48%)';
-            if (node.type === 'dummyAbstraction') return 'hsl(258, 90%, 66%)';
-            if (node.type === 'let') return 'hsl(160, 84%, 39%)';
-            if (node.type === 'binOp') return 'hsl(38, 92%, 50%)';
-            if (node.type === 'fix') return 'hsl(0, 84%, 60%)';
-            if (node.type === 'typeAbs') return 'hsl(239, 84%, 67%)';
-            if (node.type === 'typeApp') return 'hsl(292, 84%, 61%)';
-            if (node.type === 'typeAliasDecl') return 'hsl(48, 96%, 53%)';
-            return 'hsl(var(--muted))';
-          }}
-        />}
       </ReactFlow>
+      </AddChildContext.Provider>
     </div>
   );
 });

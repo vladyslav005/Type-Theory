@@ -1,5 +1,6 @@
 import {AntlrParserAdapter, elaborateNbl, ParseSyntaxError, typeToString, type Program, type Term, type Type} from "@vladyslav005/tt-core";
 import type {SyntaxGoal} from "@/features/proof-tree/components/syntax-builder/syntaxGoal.ts";
+import {withParseHint} from "@/shared/lib/parseHint.ts";
 
 // Typed NBL + STLC (with let and products) checked against a stated type, so a failure sits where no rule applies (core unification blames the outer λ).
 
@@ -285,7 +286,7 @@ export const firstProblem = (goal: SyntaxGoal): SyntaxGoal | undefined =>
 const parser = new AntlrParserAdapter();
 
 const messageOf = (error: unknown) =>
-  error instanceof ParseSyntaxError ? error.errors[0]?.message ?? error.message : error instanceof Error ? error.message : String(error);
+  error instanceof ParseSyntaxError ? withParseHint(error.errors[0]?.message ?? error.message) : error instanceof Error ? error.message : String(error);
 
 export function parseProgram(text: string): {ok: true; program: Program} | {ok: false; message: string} {
   try {
