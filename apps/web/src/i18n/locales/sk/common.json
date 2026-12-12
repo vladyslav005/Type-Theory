@@ -2138,6 +2138,37 @@
     }
   },
   "labGuides": {
+      "ast": {
+        "open": "Ako to funguje?",
+        "title": "Zostavenie stromu (AST)",
+        "intro": "Strom stavajte od koreňa nadol. Pod plátnom vidíte term, ktorý váš strom zapisuje.",
+        "steps": {
+          "add": {
+            "title": "Pridajte uzol",
+            "body": "Nad plátnom vyberte z ponuky „Termy“ typ uzla. Prvý pridaný uzol je koreň termu."
+          },
+          "connect": {
+            "title": "Pripojte potomka",
+            "body": "Potiahnite z bodky na spodku uzla na iný uzol — stane sa jeho potomkom. Keď pustíte na prázdne miesto, vyberiete, aký nový uzol tam pripojiť."
+          },
+          "edit": {
+            "title": "Zmeňte meno alebo literál",
+            "body": "V strome ako v prednáške kliknite na uzol a potom na ceruzku (alebo naň dvakrát kliknite); literál tam prepnete jedným klikom na `0`, `true` alebo `false`. V kartách píšete priamo do poľa uzla."
+          },
+          "views": {
+            "title": "Dve zobrazenia",
+            "body": "Tlačidlo vpravo hore na plátne prepína medzi stromom ako v prednáške a kartami s poľami. Upravovať sa dá v oboch."
+          },
+          "delete": {
+            "title": "Zmazanie a krok späť",
+            "body": "Vybraný uzol alebo hranu zmažete klávesom Delete. Chybu vrátite cez Ctrl+Z alebo tlačidlom so šípkou späť na plátne. „Obnoviť“ vymaže celý strom (pýta sa dvakrát)."
+          },
+          "check": {
+            "title": "Kontrola",
+            "body": "„Skontrolovať“ označí uzly: zelené sú správne, červené zlé alebo nepripojené. „Vymazať označenia“ farby skryje."
+          }
+        }
+      },
     "typing": {
       "open": "Ako to funguje?",
       "title": "Odvodzovací strom typov",

@@ -69,7 +69,7 @@ Status legend: ✅ fixed (`957318d`, `0ca459e`) · 🟡 fixed, uncommitted · �
 
 | # | Report / suggestion | Mentions | Status |
 |---|---|---|---|
-| U1 | UI generally unintuitive, too many features at once, inconsistent buttons, doesn't follow common UI conventions; "go through all editors again" | 6 | ⬜ |
+| U1 | UI generally unintuitive, too many features at once, inconsistent buttons, doesn't follow common UI conventions; "go through all editors again" | 6 | 🟡 partly: one action-bar convention across lab/lecture widgets (see tests). Editor workspace and AST/derivation redesigns still open |
 | U2 | AST editor: too many controls, `if` branches sideways while others go top/bottom, doesn't look like a tree | 1 | ⬜ |
 | U3 | Two different tree editors (lab vs. "Učenie"), different behaviour | 1 | ⬜ |
 | U4 | Creating nodes in the tree builder is slow — faster adding | 2 | ⬜ |
@@ -131,3 +131,10 @@ Checked so far only in scripts (lab solutions, step replays) — click through i
 - [ ] U10 — Every lab task, after "Začať riešiť", shows the flag line "Hotovo, keď …" above the editor (lab 1: derivation, size/depth, constants, tree, evaluation; lab 2: parentheses, free/bound, normal form, Church; lab 3: define; labs 4–6: derivation, evaluate, program). The button names in it match the buttons (sk, en, uk).
 - [ ] U11 — Each lab page has the "Ako pracovať v cvičeniach" box open at the top; closing it keeps it closed on other labs and after reload. Texts in sk/en/uk.
 - [ ] U8 — Evaluation practice: hold Ctrl (⌘ on Mac), click a part of the term above the answer → it's inserted, the editor keeps focus, no definition popup opens. Plain click on an underlined name still shows its definition. Alt+I still works.
+- [ ] U1 conventions — In every lab task the action bar reads, left to right: `?` guide · (gap) · claims (`Nie je to term` / `Nie je správne typovaný`) · `Vymazať označenia` · `Obnoviť` · main button (`Skontrolovať` / `Spustiť testy` / `Aplikovať` / `Vyhodnotiť`) last. Check: lab 1 (syntax tree, size/depth, constants, AST tree, evaluation), lab 2 (scope), labs 4–6 (typing tree, evaluate, program).
+- [ ] U1 — The `?` is no longer in the top-right corner of the NBL syntax tree and the typing tree; only the fullscreen button stays there. In fullscreen the `?` is in the bar at the bottom.
+- [ ] U1 — Lab 1 NBL tree and evaluation: `Nie je to term` appears only after "Začať riešiť", in the action bar; a not-a-term evaluation row can still be answered that way.
+- [ ] U1 — AST builder (lab 1 and lectures): new `?` guide (6 steps, sk/en/uk) replaces the ⓘ tooltip; in labs the instruction text is shown above the canvas.
+- [ ] U1 — Lab 4 evaluate: the `Nie je správne typovaný` verdict shows right under the buttons, above the step practice.
+- [ ] U1 — Editor proof-tree panel (syntax builder): `Vymazať označenia` · `Obnoviť` · `Skontrolovať dôkaz`. Lecture MiniWorkspace and reduction-strategy explorer: `Obnoviť` before the main button.
+

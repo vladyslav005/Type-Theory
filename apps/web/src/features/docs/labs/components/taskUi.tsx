@@ -11,8 +11,14 @@ import {getSavedWork, useSavedState} from "@/shared/activity/savedWork.ts";
 import {Button} from "@/shared/components/ui/button.tsx";
 
 // Every lab task's buttons: one right-aligned row, secondary actions first and the main one (Check) last.
-export function TaskActions({children}: {children: ReactNode}) {
-  return <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 py-1.5">{children}</div>;
+// Every task's action bar: the "?" guide on the left; claims, then reset, then the main action (last) on the right.
+export function TaskActions({guide, children}: {guide?: ReactNode; children?: ReactNode}) {
+  return (
+    <div className="flex shrink-0 flex-wrap items-center gap-2 py-1.5">
+      {guide}
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-2">{children}</div>
+    </div>
+  );
 }
 
 export function Feedback({verdict}: {verdict: Verdict}) {

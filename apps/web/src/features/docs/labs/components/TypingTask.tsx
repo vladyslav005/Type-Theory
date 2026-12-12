@@ -217,7 +217,6 @@ function DerivationRow({id, index, source, context, calculus, listed, askType}: 
             <>
             <div className="flex shrink-0 items-start gap-2">
               <p className="flex-1 text-xs text-muted-foreground">{t("typingLab.manualHint")}</p>
-              <GuideDialog i18nPrefix="labGuides.typing" steps={TYPING_GUIDE}/>
               {button}
             </div>
             {context && (
@@ -246,7 +245,7 @@ function DerivationRow({id, index, source, context, calculus, listed, askType}: 
               </PanZoomCanvas>
               </div>
             </ManualActionsContext.Provider>
-            <TaskActions>
+            <TaskActions guide={<GuideDialog i18nPrefix="labGuides.typing" steps={TYPING_GUIDE}/>}>
               <Button size="sm" variant="outline" onClick={claimIllTyped}>{t("typingLab.notWellTyped")}</Button>
               <ConfirmButton size="sm" variant="ghost" onConfirm={reset}>{t("lectureWidgets.reset")}</ConfirmButton>
               <Button size="sm" onClick={check}>{t("labWidgets.check")}</Button>
@@ -353,20 +352,19 @@ function EvaluateRow({id, source, context, example}: {id?: string; source: strin
       <SolveArea taskId={taskId} done={t("labWidgets.doneWhen.typingEvaluate")}>
         <p className="text-xs text-muted-foreground">{t(closed ? "typingLab.evaluateHint" : "typingLab.applyHint")}</p>
         <LabEditor value={value} onChange={(next) => { setValue(next); setError(undefined); }} onSubmit={apply}/>
-        <TaskActions>
-          <GuideDialog i18nPrefix="labGuides.evaluate" steps={EVALUATE_GUIDE}/>
+        <TaskActions guide={<GuideDialog i18nPrefix="labGuides.evaluate" steps={EVALUATE_GUIDE}/>}>
           <Button size="sm" variant="outline" onClick={claimIllTyped}>{t("typingLab.notWellTyped")}</Button>
           <ConfirmButton size="sm" variant="ghost" onConfirm={reset}>{t("lectureWidgets.reset")}</ConfirmButton>
           <Button size="sm" disabled={!value.trim()} onClick={apply}>{t(closed ? "typingLab.evaluate" : "typingLab.apply")}</Button>
         </TaskActions>
         {error && <p className="text-xs text-destructive">{error}</p>}
+        <Feedback verdict={verdict}/>
         {evaluation && applied && (
           <div className="rounded-lg border bg-background pt-3">
             <EvaluationPractice key={hashOf(applied)} evaluation={evaluation} typeAliases={{}} taskId={taskId && `${taskId}/${hashOf(applied)}`} parseInput={parseTerm}/>
           </div>
         )}
       </SolveArea>
-      <Feedback verdict={verdict}/>
     </Row>
   );
 }

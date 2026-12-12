@@ -2,6 +2,7 @@ import {useTranslation} from "react-i18next";
 import {trackWidgetUse} from "@/shared/activity/taskTracking.ts";
 import {MathJax} from "better-react-mathjax";
 import {Button} from "@/shared/components/ui/button.tsx";
+import {TaskActions} from "@/features/docs/labs/components/taskUi.tsx";
 import {useMiniWorkspace} from "@/features/docs/workspace/useMiniWorkspace.ts";
 import {LabEditor} from "@/features/docs/labs/components/LabEditor.tsx";
 import type {TypeTheoryConfig} from "@vladyslav005/tt-core";
@@ -32,10 +33,10 @@ export function MiniWorkspace({initialTerm, label, hint, theories}: MiniWorkspac
         className="w-full"
       />
 
-      <div className="flex items-center gap-2">
-        <Button size="sm" onClick={() => { trackWidgetUse("miniWorkspace"); check(); }}>{t("lectureWidgets.checkType")}</Button>
+      <TaskActions>
         {dirty && <Button size="sm" variant="ghost" onClick={reset}>{t("lectureWidgets.reset")}</Button>}
-      </div>
+        <Button size="sm" onClick={() => { trackWidgetUse("miniWorkspace"); check(); }}>{t("lectureWidgets.checkType")}</Button>
+      </TaskActions>
 
       {checked && (
         result ? (

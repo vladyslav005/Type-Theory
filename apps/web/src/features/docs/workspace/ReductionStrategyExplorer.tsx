@@ -74,8 +74,8 @@ export function ReductionStrategyExplorer({term, hint, untyped = false}: Reducti
             ))}
           </SelectContent>
         </Select>
-        <Button size="sm" onClick={run}>{t("lectureWidgets.run")}</Button>
         {steps && <Button size="sm" variant="ghost" onClick={reset}>{t("lectureWidgets.reset")}</Button>}
+        <Button size="sm" onClick={run}>{t("lectureWidgets.run")}</Button>
       </div>
 
       {error && <p className="text-sm text-destructive">{error}</p>}

@@ -121,8 +121,7 @@ export function ProgramTask({id, tests, solution, starter = "", evaluate, topic 
         <SolveArea taskId={taskId} done={t("labWidgets.doneWhen.program")}>
           <LabEditor value={value} onChange={(next) => { setValue(next); setResult(undefined); setError(undefined); }} onSubmit={run} placeholder={t("programTask.placeholder")}/>
           <p className="text-[11px] text-muted-foreground">{t("programTask.hint")}</p>
-          <TaskActions>
-            <GuideDialog i18nPrefix="labGuides.program" steps={guideSteps}/>
+          <TaskActions guide={<GuideDialog i18nPrefix="labGuides.program" steps={guideSteps}/>}>
             <Button size="sm" disabled={!value.trim()} onClick={run}>{t("labWidgets.runTests")}</Button>
           </TaskActions>
         </SolveArea>

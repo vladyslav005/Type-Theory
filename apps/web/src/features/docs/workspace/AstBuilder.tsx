@@ -1,8 +1,8 @@
 import {useTranslation} from "react-i18next";
 import {useCallback, useMemo, useRef, useState, type ReactNode} from "react";
 import {trackTask, trackWidgetUse, useTaskId} from "@/shared/activity/taskTracking.ts";
-import {Info, Plus} from "lucide-react";
-import {Tip} from "@/shared/components/Tip.tsx";
+import {Plus} from "lucide-react";
+import {GuideDialog} from "@/shared/components/GuideDialog.tsx";
 import {ReactFlowProvider} from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import type {Program, Term} from "@vladyslav005/tt-core";
@@ -52,14 +52,18 @@ interface AstBuilderProps {
   saveKey?: string;
   // Shown on top in fullscreen, where the surrounding task text is out of sight.
   title?: ReactNode;
+  // Answer claims such as "not a term", placed first in the action bar.
+  claims?: ReactNode;
 }
+
+const AST_GUIDE = ["add", "connect", "edit", "views", "delete", "check"];
 
 const programKey = (ast: Program) => (ast.term ? astToText(ast) : "");
 
 // Standalone, Redux-free instance of the main app's AST editor.
 const sourceParser = new AntlrParserAdapter();
 
-export function AstBuilder({id, label, instructions, allowedTypes, expected: expectedTerm, expectedSource, onCheck, compact = false, saveKey: saveKeyProp, title}: AstBuilderProps) {
+export function AstBuilder({id, label, instructions, allowedTypes, expected: expectedTerm, expectedSource, onCheck, compact = false, saveKey: saveKeyProp, title, claims}: AstBuilderProps) {
   const {t} = useTranslation();
   const expected = useMemo(
     () => expectedTerm ?? (expectedSource ? sourceParser.parseExpression(`${expectedSource.replace(/;\s*$/, "")};`).term : undefined),
@@ -134,7 +138,7 @@ export function AstBuilder({id, label, instructions, allowedTypes, expected: exp
       {({full, button}) => (
       <>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-        {compact ? <span/> : (
+        {compact ? (instructions ? <p className="max-w-xl flex-1 text-xs text-muted-foreground">{instructions}</p> : <span/>) : (
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">{label ?? t("lectureWidgets.buildYourself")}</p>
             {instructions && <p className="text-xs text-muted-foreground mt-1 max-w-xl">{instructions}</p>}
@@ -142,12 +146,6 @@ export function AstBuilder({id, label, instructions, allowedTypes, expected: exp
         )}
         <div className="flex items-center gap-2">
           {preview && <HelpHint text={t("astPanel.lectureEditHint")}/>}
-          {/* How-to hints live in a tooltip so the task stays uncluttered. */}
-          <Tip label={[compact ? instructions : undefined, t("lectureWidgets.astTip")].filter(Boolean).join(" ")}>
-            <span className="text-muted-foreground hover:text-foreground" aria-label={t("lectureWidgets.astHelp")}>
-              <Info className="h-4 w-4"/>
-            </span>
-          </Tip>
           <ButtonGroup>
             <AstNodePaletteDropdowns
               onInsert={(type) => { trackWidgetUse("astBuilder"); astEditorRef.current?.addStandaloneNode(type); }}
@@ -181,9 +179,10 @@ export function AstBuilder({id, label, instructions, allowedTypes, expected: exp
         </ReactFlowProvider>
       </div>
 
-      <TaskActions>
-        <ConfirmButton size="sm" variant="ghost" onConfirm={reset}>{t("lectureWidgets.reset")}</ConfirmButton>
+      <TaskActions guide={<GuideDialog i18nPrefix="labGuides.ast" steps={AST_GUIDE}/>}>
+        {claims}
         {check && <Button size="sm" variant="outline" onClick={() => setCheck(undefined)}>{t("manualBuilder.clearMarks")}</Button>}
+        <ConfirmButton size="sm" variant="ghost" onConfirm={reset}>{t("lectureWidgets.reset")}</ConfirmButton>
         {expected && <Button size="sm" onClick={runCheck}>{t("labWidgets.check")}</Button>}
       </TaskActions>
 

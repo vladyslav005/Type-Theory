@@ -83,13 +83,12 @@ function DerivationRow({id, index, source}: {id?: string; index: number; source:
           {({full, button}) => (
             <>
               <div className="flex shrink-0 justify-end">
-                <GuideDialog i18nPrefix="labGuides.syntax" steps={["choose", "repeat", "noRule", "check"]}/>
                 {button}
               </div>
               <PanZoomCanvas className={full ? "min-h-0 flex-1" : "h-64"} compact>
                 <SyntaxDerivationTree goal={goal} choices={choices} rules={NBL_SYNTAX_RULES} onChoose={choose} showVerdicts={verdict !== undefined} compact/>
               </PanZoomCanvas>
-              <TaskActions>
+              <TaskActions guide={<GuideDialog i18nPrefix="labGuides.syntax" steps={["choose", "repeat", "noRule", "check"]}/>}>
                 <ConfirmButton size="sm" variant="ghost" onConfirm={() => { setChoices({}); setVerdict(undefined); }}>{t("lectureWidgets.reset")}</ConfirmButton>
                 <Button size="sm" onClick={check}>{t("labWidgets.check")}</Button>
               </TaskActions>
@@ -210,12 +209,10 @@ function TreeRow({id, index, source}: {id?: string; index: number; source: strin
             ok: result.correct,
             kind: result.correct ? undefined : result.wrong > 0 ? "wrongNode" : result.missing > 0 ? "treeIncomplete" : "looseNode",
           })}
+          claims={<NotATermButton invalid={!!invalid} onVerdict={setVerdict}/>}
         />
+        <Feedback verdict={verdict}/>
       </SolveArea>
-      <div className="flex gap-2">
-        <NotATermButton invalid={!!invalid} onVerdict={setVerdict}/>
-      </div>
-      <Feedback verdict={verdict}/>
     </Row>
   );
 }
@@ -240,17 +237,17 @@ function EvaluateRow({id, index, source}: {id?: string; index: number; source: s
       source={source}
       solution={evaluation ? <SolutionSteps evaluation={evaluation} numerals="nbl"/> : invalid}
     >
-      {evaluation && (
-        <SolveArea taskId={taskId} done={t("labWidgets.doneWhen.evaluate")}>
+      <SolveArea taskId={taskId} done={t("labWidgets.doneWhen.evaluate")}>
+        {evaluation && (
           <div className="rounded-lg border bg-background pt-3">
             <EvaluationPractice key={source} evaluation={evaluation} typeAliases={{}} taskId={taskId} parseInput={readNbl} language={NBL_LANGUAGE_ID}/>
           </div>
-        </SolveArea>
-      )}
-      <div className="flex gap-2">
-        <NotATermButton invalid={!!invalid} onVerdict={setVerdict}/>
-      </div>
-      <Feedback verdict={verdict}/>
+        )}
+        <TaskActions>
+          <NotATermButton invalid={!!invalid} onVerdict={setVerdict}/>
+        </TaskActions>
+        <Feedback verdict={verdict}/>
+      </SolveArea>
     </Row>
   );
 }

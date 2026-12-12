@@ -45,12 +45,12 @@ export function SyntaxDerivationBuilder({goal, term, rules, onNodeHover, toolbar
         {status}
       </p>
       <div className="flex items-center gap-2 shrink-0">
+        {checked && <Button size="sm" variant="outline" onClick={() => setChecked(false)}>{t("manualBuilder.clearMarks")}</Button>}
+        <ConfirmButton size="sm" variant="ghost" onConfirm={() => { setChoices({}); setChecked(false); }}>{t("lectureWidgets.reset")}</ConfirmButton>
         <Button size="sm" onClick={() => {
           setChecked(true);
           session.update((entry) => ({...entry, checks: entry.checks + 1, ...(progress.done ? {finished: true, allCorrect: true} : {})}));
         }}>{t("proofBuilder.checkProof")}</Button>
-        {checked && <Button size="sm" variant="outline" onClick={() => setChecked(false)}>{t("manualBuilder.clearMarks")}</Button>}
-        <ConfirmButton size="sm" variant="ghost" onConfirm={() => { setChoices({}); setChecked(false); }}>{t("lectureWidgets.reset")}</ConfirmButton>
       </div>
     </>
   );

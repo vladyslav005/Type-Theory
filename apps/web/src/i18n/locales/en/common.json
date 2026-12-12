@@ -2081,6 +2081,37 @@
     }
   },
   "labGuides": {
+      "ast": {
+        "open": "How does it work?",
+        "title": "Building the tree (AST)",
+        "intro": "Build the tree from the root down. Below the canvas you see the term your tree stands for.",
+        "steps": {
+          "add": {
+            "title": "Add a node",
+            "body": "Above the canvas, pick a node type from the “Terms” menu. The first node you add is the term's root."
+          },
+          "connect": {
+            "title": "Attach a child",
+            "body": "Drag from the dot at the bottom of a node onto another node — it becomes its child. Drop on empty space to choose a new node to attach there."
+          },
+          "edit": {
+            "title": "Change a name or literal",
+            "body": "In the lecture-style tree, click a node, then the pencil (or double-click the node); a literal switches there to `0`, `true` or `false` with one click. In the cards, type straight into the node's field."
+          },
+          "views": {
+            "title": "Two views",
+            "body": "The button at the top right of the canvas switches between the lecture-style tree and cards with fields. You can edit in both."
+          },
+          "delete": {
+            "title": "Delete and undo",
+            "body": "Delete removes the selected node or edge. Undo a mistake with Ctrl+Z or the undo arrow on the canvas. “Reset” clears the whole tree (it asks twice)."
+          },
+          "check": {
+            "title": "Check",
+            "body": "“Check” marks the nodes: green are right, red are wrong or not connected. “Clear marks” hides the colours."
+          }
+        }
+      },
     "typing": {
       "open": "How does it work?",
       "title": "Typing derivation tree",
