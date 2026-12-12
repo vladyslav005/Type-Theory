@@ -1,4 +1,4 @@
-import {DEFAULT_TYPE_THEORY_CONFIG, EvaluationStrategy, SLTLCTypeChecker, typeToString, type EvaluationResult, type Program, type Term, type Type} from "@vladyslav005/tt-core";
+import {DEFAULT_TYPE_THEORY_CONFIG, EvaluationStrategy, SLTLCTypeChecker, typeToString, type EvaluationResult, type Program, type Term, type Type, type TypeTheoryConfig} from "@vladyslav005/tt-core";
 import {termsAlphaEqual} from "@/features/evaluation/practice/termCompare.ts";
 import {parseProgram, printTerm} from "@/features/docs/labs/typing/labTyping.ts";
 import {createLabEvaluator} from "@/features/docs/labs/labLimits.ts";
@@ -6,8 +6,19 @@ import {createLabEvaluator} from "@/features/docs/labs/labLimits.ts";
 const evaluator = createLabEvaluator();
 const checker = new SLTLCTypeChecker();
 
-export function typeErrors(program: Program): {type?: string; errors: string[]; typeAliases: Record<string, Type>} {
-  checker.setTheories({...DEFAULT_TYPE_THEORY_CONFIG});
+// Language extensions a task turns on on top of plain STLC (e.g. recursive types, System F).
+export type TheoryName = keyof TypeTheoryConfig;
+
+export interface ProgramRules {
+  theories?: TheoryName[];
+  // Term kinds the program must use, e.g. "Fix" for a task about fix.
+  require?: string[];
+  // Operators or names the program must not use, e.g. "+" when the task is to define plus.
+  forbid?: string[];
+}
+
+export function typeErrors(program: Program, theories: TheoryName[] = []): {type?: string; errors: string[]; typeAliases: Record<string, Type>} {
+  checker.setTheories({...DEFAULT_TYPE_THEORY_CONFIG, ...Object.fromEntries(theories.map((name) => [name, true]))});
   const tree = checker.check(program);
   const errors = checker.getErrors().map((error) => ("hint" in error && error.hint ? `${error.message} ${error.hint}` : error.message));
   return {type: errors.length === 0 ? typeToString(tree.type) : undefined, errors, typeAliases: checker.getTypeAliases()};
@@ -60,12 +71,12 @@ export interface TestResult {
   detail?: {code: "error"; message: string} | {code: "diverges"} | {code: "got"; value: string};
 }
 
-export function runTest(program: Program, [call, expected]: [string, string]): TestResult {
+export function runTest(program: Program, [call, expected]: [string, string], theories: TheoryName[] = []): TestResult {
   const callTerm = parseProgram(call);
   const wanted = parseProgram(expected);
   if (!callTerm.ok || !wanted.ok || !callTerm.program.term || !wanted.program.term) return {call, expected, ok: false};
   const tested: Program = {...program, term: callTerm.program.term};
-  const typed = typeErrors(tested);
+  const typed = typeErrors(tested, theories);
   if (typed.errors.length > 0) return {call, expected, ok: false, detail: {code: "error", message: typed.errors[0]}};
   const got = evaluateFully(tested);
   const want = evaluateFully(wanted.program);
@@ -75,18 +86,41 @@ export function runTest(program: Program, [call, expected]: [string, string]): T
 }
 
 export type ProgramRun =
-  | {ok: false; kind: "cannotRead" | "noTerm" | "illTyped"; detail: string}
+  | {ok: false; kind: "cannotRead" | "noTerm" | "illTyped" | "missing" | "forbidden"; detail: string}
   | {ok: true; program: Program; type: string; value?: string; tests: TestResult[]; typeAliases: Record<string, Type>};
 
-export function runProgram(text: string, tests: [string, string][]): ProgramRun {
+// Every term kind, operator and variable name the program's declarations and term use.
+function usedNames(program: Program): {kinds: Set<string>; names: Set<string>} {
+  const kinds = new Set<string>();
+  const names = new Set<string>();
+  const walk = (node: unknown) => {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) return node.forEach(walk);
+    const value = node as {kind?: string; name?: string; operator?: string};
+    if (value.kind) kinds.add(value.kind);
+    if (value.kind === "Var" && value.name) names.add(value.name);
+    if (value.kind === "BinOp" && value.operator) names.add(value.operator);
+    Object.entries(value).forEach(([key, child]) => key !== "pos" && walk(child));
+  };
+  walk(program.globals);
+  walk(program.term);
+  return {kinds, names};
+}
+
+export function runProgram(text: string, tests: [string, string][], rules: ProgramRules = {}): ProgramRun {
   const read = parseProgram(text);
   if (!read.ok) return {ok: false, kind: "cannotRead", detail: read.message};
   const {program} = read;
   if (!program.term) return {ok: false, kind: "noTerm", detail: ""};
-  const typed = typeErrors(program);
+  const used = usedNames(program);
+  const missing = (rules.require ?? []).filter((kind) => !used.kinds.has(kind));
+  if (missing.length > 0) return {ok: false, kind: "missing", detail: missing.join(", ")};
+  const forbidden = (rules.forbid ?? []).filter((name) => used.names.has(name));
+  if (forbidden.length > 0) return {ok: false, kind: "forbidden", detail: forbidden.join(", ")};
+  const typed = typeErrors(program, rules.theories);
   if (!typed.type) return {ok: false, kind: "illTyped", detail: typed.errors.join(" ")};
   const final = evaluateFully(program);
-  return {ok: true, program, type: typed.type, value: final && printTerm(final), tests: tests.map((test) => runTest(program, test)), typeAliases: typed.typeAliases};
+  return {ok: true, program, type: typed.type, value: final && printTerm(final), tests: tests.map((test) => runTest(program, test, rules.theories)), typeAliases: typed.typeAliases};
 }
 
 // Keeps saved practice steps apart per program without storing the student's text in the task id.

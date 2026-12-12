@@ -1,0 +1,209 @@
+export const listTerm = "cons [Nat] 5 (cons [Nat] 8 (cons [Nat] 11 (nil [Nat])))"
+
+## Ciele
+
+1. Rekurzívne funkcie v jednoducho typovanom λ-kalkule.
+2. Zoznamy.
+
+Pomôcka: typové pravidlá sú zhrnuté v [prehľade pravidiel](/docs/rules). Rekurziu v netypovanom λ-kalkule
+ste robili v tretom cvičení — tu je postup rovnaký, len funkcie majú typy a namiesto kombinátora `fixx`
+používate operátor `fix`.
+
+<Callout title="Zápis v aplikácii">
+
+Rekurzívnu funkciu dostanete operátorom `fix` aplikovaným na funkciu vyššieho rádu `g`, ktorej prvý
+parameter je funkcia samotná: `g = λ f : Nat -> Nat . λ n : Nat . … f … : (Nat -> Nat) -> Nat -> Nat;`
+a potom `h = fix g : Nat -> Nat;`.
+
+Zoznam prirodzených čísel má typ `List Nat`. Prázdny zoznam je `nil [Nat]`, pridanie prvku
+`cons [Nat] 5 l`, test prázdnosti `isnil [Nat] l`, prvý prvok `head [Nat] l` a zvyšok `tail [Nat] l`.
+Pri operátoroch obaľte volanie zátvorkami: `(head [Nat] l) + 1`, inak sa `+` priradí k `l`.
+
+Funkcie deklarujte ako `meno = term : typ;`; posledný riadok programu je term, ktorý sa typovo
+skontroluje a vyhodnotí.
+
+</Callout>
+
+## Krok 1: Rekurzívne funkcie
+
+Pri každej funkcii: definujte ju ako λ-term, definujte funkciu vyššieho rádu `g`, overte, či je `g`
+správne typovaná, a aplikujte operátor `fix` na `g` so zadanými argumentmi (posledný riadok programu).
+Testy zavolajú funkciu s menom zo zadania.
+
+### Úloha 1.1 — Funkcia plus
+
+<MathBlock>{"plus(m,n) = \\begin{cases} m & \\text{ak } n = 0 \\\\ succ(plus(m,\\, n-1)) & \\text{inak} \\end{cases}"}</MathBlock>
+
+Argumenty: 3 a 2. Operátor `+` tu nepoužívajte.
+
+<ProgramTask
+  id="plus"
+  topic="recursion"
+  require={["Fix"]}
+  forbid={["+"]}
+  tests={[
+    ["plus 3 2", "5"],
+    ["plus 0 0", "0"],
+    ["plus 0 4", "4"],
+  ]}
+  solution={"g = λ f : Nat -> Nat -> Nat . λ m : Nat . λ n : Nat . if iszero n then m else succ (f m (pred n)) : (Nat -> Nat -> Nat) -> Nat -> Nat -> Nat;\nplus = fix g : Nat -> Nat -> Nat;\nplus 3 2"}
+/>
+
+### Úloha 1.2 — Funkcia minus
+
+<MathBlock>{"minus(m,n) = \\begin{cases} m & \\text{ak } n = 0 \\\\ pred(minus(m,\\, n-1)) & \\text{inak} \\end{cases}"}</MathBlock>
+
+Argumenty: 3 a 2. Operátor `-` tu nepoužívajte.
+
+<ProgramTask
+  id="minus"
+  topic="recursion"
+  require={["Fix"]}
+  forbid={["-"]}
+  tests={[
+    ["minus 3 2", "1"],
+    ["minus 3 0", "3"],
+    ["minus 2 3", "0"],
+  ]}
+  solution={"g = λ f : Nat -> Nat -> Nat . λ m : Nat . λ n : Nat . if iszero n then m else pred (f m (pred n)) : (Nat -> Nat -> Nat) -> Nat -> Nat -> Nat;\nminus = fix g : Nat -> Nat -> Nat;\nminus 3 2"}
+/>
+
+### Úloha 1.3 — Funkcia times
+
+<MathBlock>{"times(m,n) = \\begin{cases} 0 & \\text{ak } n = 0 \\\\ m + times(m,\\, n-1) & \\text{inak} \\end{cases}"}</MathBlock>
+
+Argumenty: 3 a 2. Operátor `*` tu nepoužívajte.
+
+<ProgramTask
+  id="times"
+  topic="recursion"
+  require={["Fix"]}
+  forbid={["*"]}
+  tests={[
+    ["times 3 2", "6"],
+    ["times 3 0", "0"],
+    ["times 0 4", "0"],
+  ]}
+  solution={"g = λ f : Nat -> Nat -> Nat . λ m : Nat . λ n : Nat . if iszero n then 0 else m + f m (pred n) : (Nat -> Nat -> Nat) -> Nat -> Nat -> Nat;\ntimes = fix g : Nat -> Nat -> Nat;\ntimes 3 2"}
+/>
+
+### Úloha 1.4 — Fibonacciho postupnosť
+
+<MathBlock>{"fib(n) = \\begin{cases} 0 & \\text{ak } n = 0 \\\\ 1 & \\text{ak } n = 1 \\\\ fib(n-1) + fib(n-2) & \\text{inak} \\end{cases}"}</MathBlock>
+
+Argument: 3.
+
+<ProgramTask
+  id="fib"
+  topic="recursion"
+  require={["Fix"]}
+  tests={[
+    ["fib 3", "2"],
+    ["fib 0", "0"],
+    ["fib 1", "1"],
+    ["fib 6", "8"],
+  ]}
+  solution={"g = λ f : Nat -> Nat . λ n : Nat . if iszero n then 0 else if iszero (pred n) then 1 else f (pred n) + f (pred (pred n)) : (Nat -> Nat) -> Nat -> Nat;\nfib = fix g : Nat -> Nat;\nfib 3"}
+/>
+
+### Úloha 1.5 — Funkcia power
+
+<MathBlock>{"power(a,b) = \\begin{cases} 1 & \\text{ak } b = 0 \\\\ a \\times power(a,\\, b-1) & \\text{inak} \\end{cases}"}</MathBlock>
+
+Argumenty: 2 a 3.
+
+<ProgramTask
+  id="power"
+  topic="recursion"
+  require={["Fix"]}
+  tests={[
+    ["power 2 3", "8"],
+    ["power 2 0", "1"],
+    ["power 3 2", "9"],
+  ]}
+  solution={"g = λ f : Nat -> Nat -> Nat . λ a : Nat . λ b : Nat . if iszero b then 1 else a * f a (pred b) : (Nat -> Nat -> Nat) -> Nat -> Nat -> Nat;\npower = fix g : Nat -> Nat -> Nat;\npower 2 3"}
+/>
+
+### Úloha 1.6 — Funkcia sum
+
+<MathBlock>{"sum(n) = \\begin{cases} 0 & \\text{ak } n = 0 \\\\ n + sum(n-1) & \\text{inak} \\end{cases}"}</MathBlock>
+
+Argument: 3.
+
+<ProgramTask
+  id="sum"
+  topic="recursion"
+  require={["Fix"]}
+  tests={[
+    ["sum 3", "6"],
+    ["sum 0", "0"],
+    ["sum 4", "10"],
+  ]}
+  solution={"g = λ f : Nat -> Nat . λ n : Nat . if iszero n then 0 else n + f (pred n) : (Nat -> Nat) -> Nat -> Nat;\nsum = fix g : Nat -> Nat;\nsum 3"}
+/>
+
+## Krok 2: Zoznamy
+
+Majme daný zoznam
+
+<MathBlock>{"t = cons\\,[Nat]\\ 5\\ (cons\\,[Nat]\\ 8\\ (cons\\,[Nat]\\ 11\\ nil\\,[Nat])) : List\\ Nat"}</MathBlock>
+
+### Úloha 2.1
+
+Odvodzovacím stromom overte, či je `t` správne typovaný v prázdnom typovom kontexte.
+
+<TypingTask id="list-typing" type="derivation" calculus="lists" term={`${listTerm} : List Nat`} />
+
+### Úloha 2.2
+
+Aplikujte na `t` funkcie `isnil`, `head` a `tail` a vyhodnoťte ich. Program už obsahuje `t`; keď
+prejdú testy, objavia sa pod výsledkom všetky tri aplikácie — vyhodnoťte ich krok po kroku.
+
+<ProgramTask
+  id="list-ops"
+  topic="lists"
+  starter={`t = ${listTerm} : List Nat;\nhead [Nat] t`}
+  tests={[
+    ["isnil [Nat] t", "false"],
+    ["head [Nat] t", "5"],
+    ["tail [Nat] t", "cons [Nat] 8 (cons [Nat] 11 (nil [Nat]))"],
+  ]}
+  evaluate={["isnil [Nat] t", "head [Nat] t", "tail [Nat] t"]}
+  solution={`t = ${listTerm} : List Nat;\nhead [Nat] t`}
+/>
+
+### Úloha 2.3 — Dĺžka zoznamu
+
+Definujte funkciu `length : List Nat → Nat`, ktorá vráti počet prvkov zoznamu. Overte, či je správne
+typovaná, a aplikujte ju na `t`.
+
+<ProgramTask
+  id="length"
+  topic="lists"
+  require={["Fix"]}
+  starter={`t = ${listTerm} : List Nat;\n\n`}
+  tests={[
+    ["length t", "3"],
+    ["length (nil [Nat])", "0"],
+    ["length (cons [Nat] 1 (nil [Nat]))", "1"],
+  ]}
+  solution={`t = ${listTerm} : List Nat;\nlength = fix (λ f : List Nat -> Nat . λ l : List Nat . if isnil [Nat] l then 0 else succ (f (tail [Nat] l))) : List Nat -> Nat;\nlength t`}
+/>
+
+### Úloha 2.4 — Súčet prvkov zoznamu
+
+Definujte funkciu `sum : List Nat → Nat`, ktorá vráti súčet prvkov zoznamu. Overte, či je správne
+typovaná, a aplikujte ju na `t`.
+
+<ProgramTask
+  id="list-sum"
+  topic="lists"
+  require={["Fix"]}
+  starter={`t = ${listTerm} : List Nat;\n\n`}
+  tests={[
+    ["sum t", "24"],
+    ["sum (nil [Nat])", "0"],
+    ["sum (cons [Nat] 7 (nil [Nat]))", "7"],
+  ]}
+  solution={`t = ${listTerm} : List Nat;\nsum = fix (λ f : List Nat -> Nat . λ l : List Nat . if isnil [Nat] l then 0 else (head [Nat] l) + f (tail [Nat] l)) : List Nat -> Nat;\nsum t`}
+/>

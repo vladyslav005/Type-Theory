@@ -1349,7 +1349,8 @@
       "evaluate": "Done when all your steps are correct and you finish correctly with “Finish: it's a value” or “Finish: it's stuck”.",
       "typing": "Done when the tree is complete and “Check” accepts it. If the term isn't well typed, choose “It's not well typed”.",
       "typingEvaluate": "Done when you apply the term to arguments, make every evaluation step correctly and mark the end correctly. If the term isn't well typed, choose “It's not well typed”.",
-      "program": "Done when all tests pass after “Run tests” and you finish each evaluation shown below them without a wrong step."
+      "program": "Done when all tests pass after “Run tests” and you finish each evaluation shown below them without a wrong step.",
+      "infer": "Done when “Check” accepts the most general type, or you correctly choose “Has no type”."
     },
     "check": "Check",
     "tryAgain": "Not quite — try again.",
@@ -1436,6 +1437,7 @@
     "diverges": "evaluation did not finish (step limit reached or an error).",
     "got": "result: {{value}}",
     "noTerm": "The last line has no term — after the declarations, write the application you want to evaluate.",
+    "missing": "This task is about {{names}} — use it in your program.",
     "illTyped": "The program is not well-typed: {{detail}}",
     "evaluateCall": "Evaluate step by step with your definitions:"
   },
@@ -2083,6 +2085,29 @@
     }
   },
   "labGuides": {
+      "infer": {
+        "open": "How does it work?",
+        "title": "Type inference",
+        "intro": "Write the term's most general type, or choose “Has no type”.",
+        "steps": {
+          "write": {
+            "title": "Write the type",
+            "body": "Write it as in a program: `Nat -> Bool`, `(A -> B) -> A -> B`. The arrow groups to the right: `A -> B -> C` is `A -> (B -> C)`."
+          },
+          "variables": {
+            "title": "Type variables",
+            "body": "Where the type isn't fixed, use a type variable — any name except `Nat`, `Bool`, `Unit` and `String`, e.g. `A`. Names don't matter: `A -> A`, `'a -> 'a` and `α -> α` are the same."
+          },
+          "noType": {
+            "title": "A term may have no type",
+            "body": "If the constraints can't be satisfied (e.g. `x x`), choose “Has no type”."
+          },
+          "check": {
+            "title": "Check",
+            "body": "“Check” accepts the most general type. If your type is right but too specific (`Nat -> Nat` instead of `A -> A`), it tells you."
+          }
+        }
+      },
       "ast": {
         "open": "How does it work?",
         "title": "Building the tree (AST)",
@@ -2220,6 +2245,22 @@
           "title": "Sums and variants",
           "body": "An injection needs an annotation: `inl 5 as Nat + Bool`; the binary `case` has no `of`: `case x || inl n => … || inr b => …`. A variant: `typedef Color = [red : Unit, green : Unit];`, a value `[green = unit] as Color` and the analysis `case c of [red = x] => … || [green = x] => …`."
         },
+        "recursion": {
+          "title": "Recursion with fix",
+          "body": "A higher-order function `g = λ f : T . λ n : Nat . … f … : T -> T;` gets itself as `f`; the recursive function is `h = fix g : T;`. When you apply `fix` straight away, wrap it: `(fix g) 0`."
+        },
+        "lists": {
+          "title": "Lists",
+          "body": "Type `List Nat`, the empty list `nil [Nat]`, adding `cons [Nat] 5 l`, and `isnil [Nat] l`, `head [Nat] l`, `tail [Nat] l`. With operators, wrap the call: `(head [Nat] l) + 1`."
+        },
+        "recursiveTypes": {
+          "title": "Recursive types",
+          "body": "`typedef NatR = μ X . [zero : Unit, succ : X];`. `fold [NatR] t` builds a value (t has the unfolded type), `unfold [NatR] n` opens it so you can take it apart with `case`."
+        },
+        "systemF": {
+          "title": "System F",
+          "body": "Type abstraction `Λ X . t`, type application `t [Nat]`, universal type `∀ X . T`; name long types: `typedef CBool = ∀ X . X -> X -> X;`."
+        },
         "practice": {
           "title": "Evaluate step by step",
           "body": "Once all tests pass, each term from the task appears below the result, evaluated with your definitions. Write the term after each step (call by value); “Add step” saves it, and at the end press “Finish: it's a value”."
@@ -2235,5 +2276,15 @@
     "guide": "The “?” button at a task opens a short guide to its editor: what to write where and what the buttons do.",
     "solution": "“Show solution” shows a model solution. Try to use it only when you get stuck.",
     "symbols": "Write λ as `\\` or `\\lambda` (e.g. `\\x. x`), the arrow → as `->` and the product type × as `*` or `\\times` (e.g. `<Nat * Bool>`)."
+  },
+  "inferLab": {
+    "placeholder": "e.g. (A -> B) -> A -> B",
+    "noType": "Has no type",
+    "noTypeCorrect": "Correct — the term has no type.",
+    "correct": "Correct — that is the most general type.",
+    "notMostGeneral": "The term has this type, but it isn't the most general one — some concrete type should be a type variable.",
+    "cannotRead": "Couldn't read the type — write e.g. (A -> B) -> A -> B.",
+    "solutionType": "Most general type: {{type}}",
+    "solutionNoType": "The term has no type: {{detail}}"
   }
 }

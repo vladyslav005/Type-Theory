@@ -26,6 +26,7 @@ import {
   parseTerm,
   printTerm,
   PRODUCT_TYPING_RULES,
+  LIST_TYPING_RULES,
   readTypingTerm,
   STLC_TYPING_RULES,
   synthesize,
@@ -42,9 +43,9 @@ import {createLabEvaluator} from "@/features/docs/labs/labLimits.ts";
 
 export type TypingTaskType = "derivation" | "evaluate";
 // "products" is STLC with let, tuples and records.
-type Calculus = "nbl" | "stlc" | "products";
+type Calculus = "nbl" | "stlc" | "products" | "lists";
 
-const RULE_SUGGESTIONS: Record<Calculus, readonly string[]> = {nbl: NBL_TYPING_RULES, stlc: STLC_TYPING_RULES, products: PRODUCT_TYPING_RULES};
+const RULE_SUGGESTIONS: Record<Calculus, readonly string[]> = {nbl: NBL_TYPING_RULES, stlc: STLC_TYPING_RULES, products: PRODUCT_TYPING_RULES, lists: LIST_TYPING_RULES};
 
 const TYPING_GUIDE = ["root", "premises", "variable", "context", "notation", "check"];
 const EVALUATE_GUIDE = ["program", "define", "apply", "steps"];

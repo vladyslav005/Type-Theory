@@ -97,6 +97,21 @@ Status legend: ✅ fixed (`957318d`, `0ca459e`) · 🟡 fixed, uncommitted · �
 - Some parts give good feedback and help learning — "once oriented, it went fine".
 - "Nothing to remove."
 
+## New labs 7–10 (from kurzy.kpi.fei.tuke.sk/tt/labs/07–10)
+
+| Lab | Tasks | Widgets |
+|---|---|---|
+| 07 Rekurzia a zoznamy | 1.1–1.6 `plus` `minus` `times` `fib` `power` `sum` with `fix` (must use `fix`; `+`/`-`/`*` forbidden in plus/minus/times); 2.1 derivation of the list `t`; 2.2 `isnil`/`head`/`tail` on `t` step by step; 2.3 `length`, 2.4 list `sum` | ProgramTask (`require`/`forbid`), TypingTask `calculus="lists"` (new: lists in the lab typing model) |
+| 08 Rekurzívne typy | 1 `NatR` as μ-variant with `zeroR` `succR` `predR` `iszeroR` (+ `predR (succR zeroR)` step by step); 2 `ListNat` with `nilN` `consN` `headN` `tailN` `isnilN`; 3 BST `Tree` with `emptyT` `insert` `search` `inorder` `preorder` `postorder` `height` (starter gives `ListNat`, `append`, `toNum` for testing traversals) | ProgramTask `theories={["isoRecursiveTypes"]}` |
+| 09 Odvodenie typu | 1.1–1.5 most general type of five terms (two have no type), 1.6 with Γ = {add} | new InferTask |
+| 10 Let polymorfizmus a Systém F | 1.1–1.3 most general type under let-polymorphism; 2.1 `id`; 2.2–2.4 `CBool` (`tru` `fls` `neg` `andF`, step by step `neg tru`, `andF tru fls`); 2.5–2.7 `CNat` (`c0`–`c2` `csucc` `cplus`, step by step) | InferTask `letPolymorphism`, ProgramTask `theories={["systemF"]}` |
+
+Names differ from the course where the language reserves them (`succ`, `pred`, `iszero`, `nil`, `cons`, `head`, `tail`, `isnil`, `true`, `false`, `not`, `and`, `plus`): suffixed `…R`/`…N`, `tru`/`fls`/`neg`/`andF`, `c0`/`csucc`/`cplus` — each lab's callout says so. The course page text could only be read paraphrased (the site blocks verbatim fetching), so task wording is the app's, not the course's exact sentences — compare with the course pages.
+
+Checked in scripts: every solution passes its tests through the student's check path; every step-by-step evaluation is accepted by the practice; the list derivation passes the manual tree checker; the inference checks accept renamed answers, flag too-specific ones and recognise all three untypable terms; the activity catalog counts each lab's items correctly.
+
+---
+
 ## Still left
 
 **Before release**
@@ -183,4 +198,9 @@ Checked so far only in scripts (lab solutions, step replays) — click through i
 - [ ] Buttons — derivation builders (editor build mode, syntax builder, lab trees) say "Skontrolovať" (was "Skontrolovať dôkaz") and list "Vymazať označenia" before it; evaluation practice start-over is "Obnoviť" (was "Znova", same name as redo); node reset is "Obnoviť uzol". sk/en/uk.
 - [ ] Errors — `case (inl 0 as Nat + Bool) || inl n => n || inr b => b` underlines `b` with "…both branches of a case must have the same type" and a hint; `(λ x : Bool . x) 0`, `true false`, `λ x : Nat . y`, `if 0 then true else false` each show a hint line in the errors panel.
 - [ ] Errors — parse errors show a hint: `λ x : Bool x` (missing `.`), `(λ x : Bool . x true` (missing `)`), `∧` (unknown character), lab 4 t5 (left over after a term); the same hints appear in lab "Nedá sa prečítať" messages.
+- [ ] Labs 7–10 — open each lab: "Ako pracovať v cvičeniach" box, every task's "Začať riešiť", "?" guide (program guide shows the new fix / lists / recursive types / System F step; InferTask has its own guide), "Hotovo, keď…" line, "Zobraziť riešenie" (inference solutions show the constraint derivation tree).
+- [ ] Lab 7 — 1.1 `plus` with `+` → "Zostavte to sami — + sa v tejto úlohe nedá použiť."; without `fix` → "Úloha je o fix…"; 2.1 list derivation with T-Cons/T-Nil/T-Nat accepted; 2.2 evaluations finish.
+- [ ] Lab 8 — solutions pass (recursive types on only here); `predR (succR zeroR)` evaluates step by step through fold/unfold.
+- [ ] Lab 9 — `λ x . x`: `A -> A` correct, `Nat -> Nat` "not the most general", `'a -> 'a` correct; `λ x . x x` and 1.5 → "Nemá typ" correct.
+- [ ] Lab 10 — let tasks; System F tasks pass and their evaluations finish; `/activity` shows progress for the four new labs.
 

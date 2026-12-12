@@ -69,7 +69,7 @@
     {
       "slug": "recursion-lists",
       "visible": true,
-      "openable": false,
+      "openable": true,
       "translations": {
         "sk": {
           "title": "Rekurzia a zoznamy",
@@ -80,7 +80,7 @@
     {
       "slug": "recursive-types",
       "visible": true,
-      "openable": false,
+      "openable": true,
       "translations": {
         "sk": {
           "title": "Rekurzívne typy",
@@ -91,7 +91,7 @@
     {
       "slug": "type-inference",
       "visible": true,
-      "openable": false,
+      "openable": true,
       "translations": {
         "sk": {
           "title": "Odvodenie typu",
@@ -102,7 +102,7 @@
     {
       "slug": "let-polymorphism-system-f",
       "visible": true,
-      "openable": false,
+      "openable": true,
       "translations": {
         "sk": {
           "title": "Let polymorfizmus a Systém F",

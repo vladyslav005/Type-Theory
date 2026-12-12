@@ -11,7 +11,7 @@ export interface LabTaskInfo {
   items: number;
 }
 
-const TASK_COMPONENTS = /<(NblTask|LambdaTask|TypingTask|ProgramTask|PredictThenVerify|AstBuilder)\b([\s\S]*?)\/>/g;
+const TASK_COMPONENTS = /<(NblTask|LambdaTask|TypingTask|ProgramTask|InferTask|PredictThenVerify|AstBuilder)\b([\s\S]*?)\/>/g;
 
 function arrayLengths(source: string): Record<string, number> {
   const lengths: Record<string, number> = {};
@@ -30,9 +30,10 @@ function parseLab(source: string): LabTaskInfo[] {
     const id = attrs.match(/\bid="([^"]+)"/)?.[1];
     if (!id) continue;
     const termsName = attrs.match(/\bterms=\{(\w+)\}/)?.[1];
+    const inlineTerms = attrs.match(/\bterms=\{\[([\s\S]*?)\]\}/)?.[1].match(/"(?:\\.|[^"\\])*"/g)?.length;
     const heading = headings.filter((h) => h.at < (match.index ?? 0)).at(-1)?.text ?? id;
     const evaluations = attrs.match(/\bevaluate=\{\[([\s\S]*?)\]\}/)?.[1].match(/"(?:\\.|[^"\\])*"/g)?.length ?? 0;
-    tasks.push({id, heading, items: termsName ? lengths[termsName] ?? 1 : 1 + evaluations});
+    tasks.push({id, heading, items: termsName ? lengths[termsName] ?? 1 : inlineTerms ?? 1 + evaluations});
   }
   return tasks;
 }

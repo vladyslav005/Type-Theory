@@ -1,0 +1,115 @@
+export const natSolution = "typedef NatR = μ X . [zero : Unit, succ : X];\nzeroR = fold [NatR] ([zero = unit] as [zero : Unit, succ : NatR]) : NatR;\nsuccR = λ n : NatR . fold [NatR] ([succ = n] as [zero : Unit, succ : NatR]) : NatR -> NatR;\npredR = λ n : NatR . case unfold [NatR] n of [zero = u] => zeroR || [succ = m] => m : NatR -> NatR;\niszeroR = λ n : NatR . case unfold [NatR] n of [zero = u] => true || [succ = m] => false : NatR -> Bool;\niszeroR (predR (succR zeroR))"
+
+export const listDefinitions = "typedef ListNat = μ L . [empty : Unit, cell : <Nat * L>];\nnilN = fold [ListNat] ([empty = unit] as [empty : Unit, cell : <Nat * ListNat>]) : ListNat;\nconsN = λ x : Nat . λ l : ListNat . fold [ListNat] ([cell = <x, l>] as [empty : Unit, cell : <Nat * ListNat>]) : Nat -> ListNat -> ListNat;\nisnilN = λ l : ListNat . case unfold [ListNat] l of [empty = u] => true || [cell = c] => false : ListNat -> Bool;\nheadN = λ l : ListNat . case unfold [ListNat] l of [empty = u] => 0 || [cell = c] => c.1 : ListNat -> Nat;\ntailN = λ l : ListNat . case unfold [ListNat] l of [empty = u] => l || [cell = c] => c.2 : ListNat -> ListNat;\n"
+
+export const treeStarter = listDefinitions + "append = fix (λ f : ListNat -> ListNat -> ListNat . λ a : ListNat . λ b : ListNat . if isnilN a then b else consN (headN a) (f (tailN a) b)) : ListNat -> ListNat -> ListNat;\ntoNum = (fix (λ f : Nat -> ListNat -> Nat . λ acc : Nat . λ l : ListNat . if isnilN l then acc else f (acc * 10 + headN l) (tailN l))) 0 : ListNat -> Nat;\n\n"
+
+export const treeSolution = treeStarter + "typedef Tree = μ T . [leaf : Unit, node : <T * Nat * T>];\nemptyT = fold [Tree] ([leaf = unit] as [leaf : Unit, node : <Tree * Nat * Tree>]) : Tree;\nnodeT = λ l : Tree . λ x : Nat . λ r : Tree . fold [Tree] ([node = <l, x, r>] as [leaf : Unit, node : <Tree * Nat * Tree>]) : Tree -> Nat -> Tree -> Tree;\ninsert = fix (λ f : Nat -> Tree -> Tree . λ x : Nat . λ t : Tree . case unfold [Tree] t of [leaf = u] => nodeT emptyT x emptyT || [node = n] => if x < n.2 then nodeT (f x n.1) n.2 n.3 else if n.2 < x then nodeT n.1 n.2 (f x n.3) else t) : Nat -> Tree -> Tree;\nsearch = fix (λ f : Nat -> Tree -> Bool . λ x : Nat . λ t : Tree . case unfold [Tree] t of [leaf = u] => false || [node = n] => if x == n.2 then true else if x < n.2 then f x n.1 else f x n.3) : Nat -> Tree -> Bool;\ninorder = fix (λ f : Tree -> ListNat . λ t : Tree . case unfold [Tree] t of [leaf = u] => nilN || [node = n] => append (f n.1) (consN n.2 (f n.3))) : Tree -> ListNat;\npreorder = fix (λ f : Tree -> ListNat . λ t : Tree . case unfold [Tree] t of [leaf = u] => nilN || [node = n] => consN n.2 (append (f n.1) (f n.3))) : Tree -> ListNat;\npostorder = fix (λ f : Tree -> ListNat . λ t : Tree . case unfold [Tree] t of [leaf = u] => nilN || [node = n] => append (f n.1) (append (f n.3) (consN n.2 nilN))) : Tree -> ListNat;\nheight = fix (λ f : Tree -> Nat . λ t : Tree . case unfold [Tree] t of [leaf = u] => 0 || [node = n] => succ (if f n.1 < f n.3 then f n.3 else f n.1)) : Tree -> Nat;\ntoNum (inorder (insert 3 (insert 1 (insert 2 emptyT))))"
+
+export const t3 = "insert 3 (insert 1 (insert 2 emptyT))"
+
+## Ciele
+
+1. Rekurzívny typ `Nat`.
+2. Rekurzívny typ zoznam.
+3. Rekurzívny typ binárny vyhľadávací strom.
+
+Pomôcka: typové pravidlá sú zhrnuté v [prehľade pravidiel](/docs/rules).
+
+<Callout title="Zápis v aplikácii">
+
+Rekurzívny typ <Math>{"\\mu X.\\,T"}</Math> píšte `μ X . T` a pomenujte ho aliasom, napr.
+`typedef NatR = μ X . [zero : Unit, succ : X];`. Hodnotu rekurzívneho typu vytvoríte operátorom `fold`
+s anotáciou typu — `fold [NatR] t`, kde `t` má rozbalený typ (`X` nahradené `NatR`):
+`fold [NatR] ([zero = unit] as [zero : Unit, succ : NatR])`. Opačne `unfold [NatR] n` rozbalí hodnotu,
+aby ste ju mohli rozobrať selektorom `case`.
+
+Slová `succ`, `pred`, `iszero`, `nil`, `cons`, `head`, `tail` a `isnil` sú v jazyku už obsadené, preto
+funkcie v tomto cvičení majú prípony: `zeroR`, `succR`, … pre `NatR` a `nilN`, `consN`, … pre zoznamy.
+Rekurzívne funkcie robte operátorom `fix` ako v siedmom cvičení; ak ho aplikujete hneď na argument,
+obaľte ho zátvorkami: `(fix g) 0`.
+
+</Callout>
+
+## Krok 1: Rekurzívny typ Nat
+
+### Úlohy 1.1–1.4
+
+1. Definujte typ `NatR` ako typ variant.
+2. Definujte hodnotu nula `zeroR`.
+3. Definujte operáciu nasledovník `succR : NatR → NatR`.
+4. Definujte operácie `predR : NatR → NatR` a `iszeroR : NatR → Bool` (predchodca nuly je nula).
+
+Keď prejdú testy, vyhodnoťte krok po kroku `predR (succR zeroR)`.
+
+<ProgramTask
+  id="nat"
+  topic="recursiveTypes"
+  theories={["isoRecursiveTypes"]}
+  tests={[
+    ["iszeroR zeroR", "true"],
+    ["iszeroR (succR zeroR)", "false"],
+    ["iszeroR (predR (succR zeroR))", "true"],
+    ["iszeroR (predR zeroR)", "true"],
+    ["iszeroR (predR (succR (succR zeroR)))", "false"],
+  ]}
+  evaluate={["predR (succR zeroR)"]}
+  solution={natSolution}
+/>
+
+## Krok 2: Rekurzívny typ zoznam
+
+### Úlohy 2.1–2.4
+
+1. Definujte typ `ListNat` (zoznam prirodzených čísel) ako (1) súčtový typ alebo (2) typ variant.
+2. Definujte prázdny zoznam `nilN`.
+3. Definujte konštruktor zoznamu `consN : Nat → ListNat → ListNat`.
+4. Definujte funkcie `headN : ListNat → Nat`, `tailN : ListNat → ListNat` a `isnilN : ListNat → Bool`
+   (hlava prázdneho zoznamu je `0`, chvost prázdneho zoznamu je prázdny zoznam).
+
+<ProgramTask
+  id="list"
+  topic="recursiveTypes"
+  theories={["isoRecursiveTypes"]}
+  tests={[
+    ["isnilN nilN", "true"],
+    ["isnilN (consN 1 nilN)", "false"],
+    ["headN (consN 5 (consN 8 nilN))", "5"],
+    ["headN (tailN (consN 5 (consN 8 nilN)))", "8"],
+    ["isnilN (tailN (consN 5 nilN))", "true"],
+  ]}
+  solution={listDefinitions + "headN (tailN (consN 5 (consN 8 nilN)))"}
+/>
+
+## Krok 3: Rekurzívny typ binárny strom
+
+Program už obsahuje zoznam `ListNat` z kroku 2 (s návestiami `empty` a `cell`), funkciu `append`, ktorá
+spojí dva zoznamy, a pomocnú funkciu `toNum`, ktorá zoznam čísel zapíše ako jedno číslo
+(`[1, 2, 3]` ↦ `123`) — testy ňou porovnávajú výsledky prechodov stromom.
+
+### Úlohy 3.1–3.5
+
+1. Definujte typ `Tree` (binárny vyhľadávací strom) ako (1) súčtový typ alebo (2) typ variant.
+2. Definujte prázdny strom `emptyT`.
+3. Hodnota uzla je prirodzené číslo (`Nat`).
+4. Definujte uzol stromu — ľavý podstrom, hodnota, pravý podstrom.
+5. Definujte funkcie `insert : Nat → Tree → Tree`, `search : Nat → Tree → Bool`,
+   `inorder`, `preorder`, `postorder : Tree → ListNat` a `height : Tree → Nat`.
+
+<ProgramTask
+  id="tree"
+  topic="recursiveTypes"
+  theories={["isoRecursiveTypes"]}
+  starter={treeStarter}
+  tests={[
+    [`search 1 (${t3})`, "true"],
+    [`search 5 (${t3})`, "false"],
+    ["height emptyT", "0"],
+    [`height (${t3})`, "2"],
+    ["height (insert 3 (insert 2 (insert 1 emptyT)))", "3"],
+    [`toNum (inorder (${t3}))`, "123"],
+    [`toNum (preorder (${t3}))`, "213"],
+    [`toNum (postorder (${t3}))`, "132"],
+  ]}
+  solution={treeSolution}
+/>

@@ -1,0 +1,111 @@
+export const boolSolution = "typedef CBool = ∀ X . X -> X -> X;\ntru = Λ X . λ t : X . λ f : X . t : CBool;\nfls = Λ X . λ t : X . λ f : X . f : CBool;\nneg = λ b : CBool . Λ X . λ t : X . λ f : X . b [X] f t : CBool -> CBool;\nandF = λ b : CBool . λ c : CBool . b [CBool] c fls : CBool -> CBool -> CBool;\nneg tru"
+
+export const natSolution = "typedef CNat = ∀ X . (X -> X) -> X -> X;\nc0 = Λ X . λ s : X -> X . λ z : X . z : CNat;\nc1 = Λ X . λ s : X -> X . λ z : X . s z : CNat;\nc2 = Λ X . λ s : X -> X . λ z : X . s (s z) : CNat;\ncsucc = λ n : CNat . Λ X . λ s : X -> X . λ z : X . s (n [X] s z) : CNat -> CNat;\ncplus = λ m : CNat . λ n : CNat . Λ X . λ s : X -> X . λ z : X . m [X] s (n [X] s z) : CNat -> CNat -> CNat;\ncsucc c2"
+
+export const toNat = (term) => `${term} [Nat] (λ k : Nat . succ k) 0`
+
+## Ciele
+
+1. Let polymorfizmus.
+2. Systém F.
+
+Pomôcka: typové pravidlá sú zhrnuté v [prehľade pravidiel](/docs/rules).
+
+## Krok 1: Let polymorfizmus
+
+Nájdite najvšeobecnejší typ termov. Typové premenné píšte veľkými písmenami (`A -> A`); ak term typ
+nemá, zvoľte „Nemá typ“. Hodnota viazaná v `let` je polymorfná — v tele ju môžete použiť s rôznymi typmi.
+
+### Úlohy 1.1–1.2
+
+<InferTask
+  id="let"
+  letPolymorphism
+  terms={[
+    "let id = λ x . x in id id",
+    "let id = λ x . x in if id true then id 5 else id 8",
+  ]}
+/>
+
+### Úloha 1.3
+
+Typový kontext je <Math>{"\\Gamma = \\{add : Nat \\to Nat \\to Nat\\}"}</Math>.
+
+<InferTask id="let-context" letPolymorphism context="add : Nat -> Nat -> Nat" terms={["let ff = λ f . λ x . f x in add ff ff"]} />
+
+## Krok 2: Systém F
+
+<Callout title="Zápis v aplikácii">
+
+Typovú abstrakciu <Math>{"\\Lambda X.\\, t"}</Math> píšte `Λ X . t`, typovú aplikáciu `t [Nat]` a
+univerzálny typ <Math>{"\\forall X.\\, T"}</Math> ako `∀ X . T`. Polymorfné typy pomenujte aliasom, napr.
+`typedef CBool = ∀ X . X -> X -> X;`.
+
+Mená `true`, `false`, `not`, `and`, `succ` a `plus` sú v jazyku obsadené, preto hodnoty v tomto kroku
+voláme `tru`, `fls`, `neg`, `andF` a `c0`, `c1`, `c2`, `csucc`, `cplus`. Testy hodnotu prevedú späť:
+`neg tru [Bool] true false` má byť `false`, `csucc c2 [Nat] (λ k : Nat . succ k) 0` má byť `3`.
+
+</Callout>
+
+### Úloha 2.1
+
+Definujte polymorfnú funkciu identity `id`, overte, či je správne typovaná, a aplikujte ju na vhodné
+argumenty.
+
+<ProgramTask
+  id="id"
+  topic="systemF"
+  theories={["systemF"]}
+  tests={[
+    ["id [Nat] 5", "5"],
+    ["id [Bool] true", "true"],
+  ]}
+  evaluate={["id [Nat] 5"]}
+  solution={"id = Λ X . λ x : X . x : ∀ X . X -> X;\nid [Nat] 5"}
+/>
+
+### Úlohy 2.2–2.4
+
+1. Definujte typ `CBool` ako polymorfný typ, jeho hodnoty `tru` a `fls` a operácie negácia `neg` a
+   konjunkcia `andF`.
+2. Overte, či je `neg tru` správne typovaný, a vyhodnoťte ho.
+3. Overte, či je `andF tru fls` správne typovaný, a vyhodnoťte ho.
+
+<ProgramTask
+  id="bool"
+  topic="systemF"
+  theories={["systemF"]}
+  tests={[
+    ["tru [Bool] true false", "true"],
+    ["fls [Bool] true false", "false"],
+    ["neg tru [Bool] true false", "false"],
+    ["neg fls [Bool] true false", "true"],
+    ["andF tru fls [Bool] true false", "false"],
+    ["andF tru tru [Bool] true false", "true"],
+    ["andF fls tru [Bool] true false", "false"],
+  ]}
+  evaluate={["neg tru", "andF tru fls"]}
+  solution={boolSolution}
+/>
+
+### Úlohy 2.5–2.7
+
+1. Definujte typ `CNat` ako polymorfný typ, jeho hodnoty `c0`, `c1`, `c2` a operácie nasledovník
+   `csucc` a sčítanie `cplus`.
+2. Overte, či je `csucc c2` správne typovaný, a vyhodnoťte ho.
+3. Overte, či je `cplus c1 c0` správne typovaný, a vyhodnoťte ho.
+
+<ProgramTask
+  id="nat"
+  topic="systemF"
+  theories={["systemF"]}
+  tests={[
+    [toNat("c0"), "0"],
+    [toNat("c2"), "2"],
+    [toNat("(csucc c2)"), "3"],
+    [toNat("(cplus c1 c0)"), "1"],
+    [toNat("(cplus c2 c2)"), "4"],
+  ]}
+  evaluate={["csucc c2", "cplus c1 c0"]}
+  solution={natSolution}
+/>

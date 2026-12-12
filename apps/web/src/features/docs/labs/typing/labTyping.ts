@@ -8,11 +8,13 @@ export type Ty =
   | {kind: "base"; name: string}
   | {kind: "arrow"; from: Ty; to: Ty}
   | {kind: "tuple"; elements: Ty[]}
-  | {kind: "record"; fields: {label: string; type: Ty}[]};
+  | {kind: "record"; fields: {label: string; type: Ty}[]}
+  | {kind: "list"; element: Ty};
 
 export const NBL_TYPING_RULES = ["T-True", "T-False", "T-Zero", "T-Succ", "T-Pred", "T-IsZero", "T-If"] as const;
 export const STLC_TYPING_RULES = ["T-Var", "T-Abs", "T-App", ...NBL_TYPING_RULES] as const;
 export const PRODUCT_TYPING_RULES = [...STLC_TYPING_RULES, "T-Nat", "T-Let", "T-Tuple", "T-Proj", "T-Record", "T-RecordProj"] as const;
+export const LIST_TYPING_RULES = [...STLC_TYPING_RULES, "T-Nat", "T-Nil", "T-Cons", "T-IsNil", "T-Head", "T-Tail"] as const;
 
 const BOOL: Ty = {kind: "base", name: "Bool"};
 const NAT: Ty = {kind: "base", name: "Nat"};
@@ -36,6 +38,7 @@ export function sameType(a: Ty, b: Ty): boolean {
     case "record":
       return b.kind === "record" && a.fields.length === b.fields.length
         && a.fields.every((f, i) => f.label === b.fields[i].label && sameType(f.type, b.fields[i].type));
+    case "list": return b.kind === "list" && sameType(a.element, b.element);
   }
 }
 
@@ -44,6 +47,7 @@ export function printType(type: Ty): string {
     case "base": return type.name;
     case "tuple": return `<${type.elements.map(printType).join(" * ")}>`;
     case "record": return `<${type.fields.map((f) => `${f.label} : ${printType(f.type)}`).join(", ")}>`;
+    case "list": return `List ${type.element.kind === "base" ? printType(type.element) : `(${printType(type.element)})`}`;
     case "arrow": {
       const from = type.from.kind === "arrow" ? `(${printType(type.from)})` : printType(type.from);
       return `${from}→${printType(type.to)}`;
@@ -68,6 +72,10 @@ export function fromCoreType(type: Type | undefined): Ty | undefined {
     case "RecordType": {
       const types = allDefined(type.fields.map((f) => fromCoreType(f.type)));
       return types && {kind: "record", fields: type.fields.map((f, i) => ({label: f.label, type: types[i]}))};
+    }
+    case "ListType": {
+      const element = fromCoreType(type.elementType);
+      return element && {kind: "list", element};
     }
     default: return undefined;
   }
@@ -98,6 +106,13 @@ export function printTerm(term: Term): string {
     case "RecordProjection": return `${wrap(term.term)}.${term.label}`;
     case "Inl": return `inl ${wrap(term.term)} as ${printAnyType(term.type)}`;
     case "Inr": return `inr ${wrap(term.term)} as ${printAnyType(term.type)}`;
+    case "TypeAbs": return `Λ${term.typeParam}. ${printTerm(term.body)}`;
+    case "TypeApp": return `${wrap(term.term)} [${printAnyType(term.typeArg)}]`;
+    case "Nil": return `nil [${printAnyType(term.type)}]`;
+    case "Cons": return `cons [${printAnyType(term.type)}] ${wrap(term.head)} ${wrap(term.tail)}`;
+    case "IsNil": return `isnil [${printAnyType(term.type)}] ${wrap(term.term)}`;
+    case "Head": return `head [${printAnyType(term.type)}] ${wrap(term.term)}`;
+    case "Tail": return `tail [${printAnyType(term.type)}] ${wrap(term.term)}`;
     case "Variant": return `${term.variants.map((v) => `[${v.label} = ${printTerm(v.term)}]`).join(" ")} as ${printAnyType(term.type)}`;
     case "Ascribe": return `${wrap(term.term)} as ${printAnyType(term.type)}`;
     case "Case": return `case ${printTerm(term.variable)} || inl ${term.inl.variable} => ${printTerm(term.inl.term)} || inr ${term.inr.variable} => ${printTerm(term.inr.term)}`;
@@ -181,6 +196,27 @@ export function synthesize(term: Term, context: Context): Synth {
       if (tuple.type.kind !== "tuple") return fail("notTuple", {term: printTerm(term.tuple), type: printType(tuple.type)});
       const element = tuple.type.elements[term.index - 1];
       return element ? {ok: true, type: element} : fail("tupleIndex", {index: String(term.index), type: printType(tuple.type)});
+    }
+    case "Nil": {
+      const element = fromCoreType(term.type);
+      return element ? {ok: true, type: {kind: "list", element}} : fail("unsupported", {construct: "nil"});
+    }
+    case "Cons": {
+      const element = fromCoreType(term.type);
+      if (!element) return fail("unsupported", {construct: "cons"});
+      const list: Ty = {kind: "list", element};
+      return expect(term.head, element, (actual) => fail("argument", {term: printTerm(term.head), expected: printType(element), actual: printType(actual)}))
+        ?? expect(term.tail, list, (actual) => fail("argument", {term: printTerm(term.tail), expected: printType(list), actual: printType(actual)}))
+        ?? {ok: true, type: list};
+    }
+    case "IsNil":
+    case "Head":
+    case "Tail": {
+      const element = fromCoreType(term.type);
+      if (!element) return fail("unsupported", {construct: term.kind.toLowerCase()});
+      const list: Ty = {kind: "list", element};
+      const result: Ty = term.kind === "IsNil" ? BOOL : term.kind === "Head" ? element : list;
+      return expect(term.term, list, (actual) => fail("argument", {term: printTerm(term.term), expected: printType(list), actual: printType(actual)})) ?? {ok: true, type: result};
     }
     case "RecordProjection": {
       const record = synthesize(term.term, context);
@@ -274,6 +310,24 @@ export function typingGoal(judgement: TypingJudgement, showContext: boolean, key
       if (!record.ok) return node("T-RecordProj", [premise(term.term, UNKNOWN)]);
       const field = record.type.kind === "record" ? record.type.fields.find((f) => f.label === term.label) : undefined;
       return when(!!field && sameType(field.type, type), "T-RecordProj", [premise(term.term, record.type)]);
+    }
+    case "Nil": {
+      const element = fromCoreType(term.type);
+      return when(!!element && sameType(type, {kind: "list", element}), "T-Nil");
+    }
+    case "Cons": {
+      const element = fromCoreType(term.type);
+      const fits = !!element && sameType(type, {kind: "list", element});
+      return when(fits, "T-Cons", fits ? [premise(term.head, element!), premise(term.tail, type)] : []);
+    }
+    case "IsNil":
+    case "Head":
+    case "Tail": {
+      const element = fromCoreType(term.type);
+      if (!element) return node(undefined);
+      const list: Ty = {kind: "list", element};
+      const result: Ty = term.kind === "IsNil" ? BOOL : term.kind === "Head" ? element : list;
+      return when(sameType(type, result), `T-${term.kind}`, [premise(term.term, list)]);
     }
     default:
       return node(undefined);

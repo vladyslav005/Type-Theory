@@ -1,0 +1,39 @@
+## Ciele
+
+1. Odvodenie typu.
+
+Pomôcka: typové pravidlá sú zhrnuté v [prehľade pravidiel](/docs/rules).
+
+<Callout title="Zápis v aplikácii">
+
+Pri každom terme nájdite **najvšeobecnejší typ**. Typové premenné píšte veľkými písmenami, napr.
+`(A -> B) -> A -> B` — na mene nezáleží, `'a -> 'a` aj `α -> α` sa rátajú rovnako ako `A -> A`.
+Ak term typ nemá, zvoľte „Nemá typ“. Vo vzorovom riešení je celý odvodzovací strom aj s typovými
+obmedzeniami (C).
+
+Parametre abstrakcií tu typ uvedený nemajú (`λ x . x`) — práve ten treba odvodiť.
+
+</Callout>
+
+## Krok 1: Odvodenie typu
+
+### Úlohy 1.1–1.5
+
+Nájdite najvšeobecnejší typ termov.
+
+<InferTask
+  id="infer"
+  terms={[
+    "λ x . x",
+    "λ x . x x",
+    "λ f . f 3",
+    "λ g . λ f . λ x . g (f x)",
+    "λ f . λ x : Bool . (f 1) (f x)",
+  ]}
+/>
+
+### Úloha 1.6
+
+Nájdite najvšeobecnejší typ termu v typovom kontexte <Math>{"\\Gamma = \\{add : Nat \\to Nat \\to Nat\\}"}</Math>.
+
+<InferTask id="infer-context" context="add : Nat -> Nat -> Nat" terms={["λ f . λ x . f (add x 1)"]} />
