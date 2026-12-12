@@ -796,7 +796,7 @@
     "btnDownloadJson": "Download JSON",
     "btnUploadJson": "Upload JSON",
     "btnPasteToEditor": "Paste to text editor",
-    "lectureEditHint": "Lecture-style tree, editable: drag from a blue dot under a node to add a child there, double-click a label to rename it, and select a node or edge to delete it. Declarations and types are hidden here — switch to the card view (top-right button) to edit them.",
+    "lectureEditHint": "Lecture-style tree, editable: drag from a blue dot under a node to add a child there, click a node and then the pencil (or double-click it) to rename it or change a literal to 0/true/false, and select a node or edge to delete it. Declarations and types are hidden here — switch to the card view (top-right button) to edit them.",
     "lecturePreviewHint": "Preview of the edited AST as a lecture-style tree: only the main expression, without declarations or types. Nodes can't be moved or edited here — to keep editing, switch back to the card view with the button in the top-right corner of the tree."
   },
   "astNodes": {
@@ -893,8 +893,9 @@
     "deleteSelection": "Delete selection (Del)",
     "showMinimap": "Show minimap",
     "hideMinimap": "Hide minimap",
-    "lectureRename": "Double-click to rename",
-    "lectureProgram": "program"
+    "lectureRename": "Click a node, then the pencil (or double-click the node) to rename it or change a literal.",
+    "lectureProgram": "program",
+    "lectureEdit": "Edit"
   },
   "evaluationPanel": {
     "limits": {

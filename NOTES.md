@@ -1,0 +1,98 @@
+# Student feedback — semester evaluation
+
+Two rounds of answers from the questionnaire: **problems** ("what didn't work / what was unclear") and
+**suggestions** ("what would you change / add / remove").
+
+Labs: 1 = nbl, 2 = lambda-church, 3 = recursion-untyped, 4 = typed-nbl-stlc, 5 = let-products,
+6 = sum-types.
+
+Status legend: ✅ fixed in `957318d` · 🟡 fixed, uncommitted · ⬜ open · 🚫 won't do · ❓ unclear / needs repro.
+"Mentions" = how many students raised it (roughly).
+
+---
+
+## 1. Bugs — tasks that couldn't be finished
+
+| # | Report | Mentions | Status | Notes |
+|---|---|---|---|---|
+| A1 | Lab 2, Krok 3, t5–t7: correct normal form (`y y`, `x x z`, `z y`) rejected, app wants to unfold free `x`/`y` as definitions — loop | 4 | ✅ | All reduction orders of all 9 terms replayed in a script: accepted |
+| A2 | Lab 2, Krok 3: an extra step after normal form can't be removed, task stuck | 1 | ✅ | "Zmazať krok" button |
+| A3 | Lab 3, Úloha 1.3 `times`: official solution fails `f 3 0 = 0` | 1 | ✅ | All 14 define tests in lab 3 pass with the official solutions |
+| A4 | Lab 4, Úloha 1.1, t5: term doesn't parse (doubled `else`), can't answer, counted as wrong | 3 | ✅ | "Nie je správne typovaný" under the parse error; the term matches the course page, left as is |
+| A5 | Lab 6, Úloha 1.1: no step could be made in the two evaluations | 2 | ✅ 🟡 | Steps compared with names unfolded; viewer now prints `case … \|\| inl … \|\| inr …` (was `of … \|`, which didn't parse when copied) |
+| A6 | Lab 4, Úloha 2.5: can't be done even with the shown solution | 1 | ✅ | `succ 0` = `1` when comparing steps; Apply + all steps replayed: accepted |
+| A7 | "Preskakovať kroky" accepts a non-reduct (`(λ q . q) false` for `and true false`); `<1, true>.3` called normal form though stuck | 1 | ✅ | Reachability search; evaluator reports stuck projections |
+| A8 | Evaluation stops with "term too large" on bigger terms | 1 | ✅ | Lab limits 5000 steps / 5000 nodes / 1 s (`labLimits.ts`). Not reproduced — ask which term |
+
+## 2. Bugs — editors and UI
+
+| # | Report | Mentions | Status | Notes |
+|---|---|---|---|---|
+| B1 | AST tree builder (lab 1): literal can't be changed 0 → true/false, double-click on the label does nothing / is undiscoverable | 4 | 🟡 | Pencil button on the selected node + quick `0`/`true`/`false` choices; hint text updated |
+| B2 | Lecture-style tree mode: no way to rename, not clear it's possible only in the card mode — add a hint | 1 | 🟡 | Same pencil; hint mentions it |
+| B3 | Lab tree editor: `else` connected on screen but not in the result, then errors | 1 | 🟡 | `graphToAst` reads a connected `else` |
+| B4 | "Nepripojený uzol" error for an unused node outside the visible canvas | 1 | 🟡 | View zooms out to show the loose nodes on check |
+| B5 | No undo in the tree editor; no way to add a node into a branch | 1 | 🟡 / ⬜ | Typing into a field is now one undo step; adding into a branch not looked at |
+| B6 | Lab 4 derivation editor: canvas relayouts and the first keystrokes are lost | 1 | 🟡 | Plain input takes the keys until Monaco is ready |
+| B7 | Formulas shown as raw LaTeX (lectures, derivations); trees/rules/steps not shown in lectures | 3 | 🟡 / ❓ | MathJax served by the app instead of a CDN. "Nothing shown in lectures" not reproduced |
+| B8 | Language menu doesn't close after choosing, page inactive until Esc | 1 | 🟡 | |
+| B9 | `Bool` offered ~1000 times in autocomplete | 1 | 🟡 | Language set up once, duplicates filtered |
+| B10 | Right part of the editor not responsive — buttons out of view, overlapping text | 1 | 🟡 | Toolbars wrap |
+| B11 | On a laptop the answer field is too low, constant scrolling between task and input | 2 | 🟡 | Task term pinned at the top, practice capped to 75% of the screen height in labs |
+| B12 | Errors point only at 1:1 | 1 | 🟡 partly | Inference errors now point at the argument / subject; other errors not checked |
+| B13 | `\times` / `\cross` / `\x` don't work — can't write a tuple type | 1 | ⬜ | Grammar takes `*` and `×`; add a `\times` shortcut and mention `*` |
+| B14 | Declared-only variables (`g : A -> Nat -> B;`) reach the practice as empty `{}` definitions — `g a` and `a g` compare equal | found in review | ⬜ | Lab 4 tasks with declarations would accept a wrong step |
+| B15 | A long declaration pasted into the program editor splits over lines, only "no viable alternative" | 1 | ❓ | Needs repro |
+| B16 | "Often deleted my worked-out task" | 1 | ⬜ | Likely "Reset" in typing tasks — clears without confirmation |
+
+## 3. Error messages and explanations
+
+| # | Report / suggestion | Mentions | Status | Notes |
+|---|---|---|---|---|
+| C1 | Error messages unclear, don't say what is wrong — add a hint what to fix | 3 | ⬜ | |
+| C2 | Error messages in Slovak | 5 | 🚫 | Decided not to localize errors |
+| C3 | Some tasks report an error, but the solution doesn't explain how it should be | 1 | ⬜ | e.g. "not a term" solution is printed with an empty detail |
+| C4 | Error in a `case` branch: mark the specific branch | 1 | ⬜ | |
+| C5 | Check intermediate steps; more worked examples step by step | 1 | ⬜ | Practice already has "Skontrolovať krok"; more worked examples = content |
+
+## 4. Notation and consistency
+
+| # | Suggestion | Mentions | Status | Notes |
+|---|---|---|---|---|
+| N1 | Print terms in the same syntax the editor accepts (`\|\|` instead of `of … \|`) | 2 | 🟡 | Sum `case` fixed; variant `case … of [l=x] ⇒ … \|\| …` still uses `of`, matching the printer |
+| N2 | Keep parentheses around arguments in printed terms | 1 | ⬜ | |
+| N3 | One notation across lectures, editor and labs | 1 | ⬜ | |
+| N4 | How to type λ isn't explained | 1 | ⬜ partly | In the "?" guides (`\lambda`), not in the lab 2 text |
+| N5 | Add `plus` to the "Definície" list | 1 | ⬜ | |
+
+## 5. UX — editors and overall
+
+| # | Report / suggestion | Mentions | Status |
+|---|---|---|---|
+| U1 | UI generally unintuitive, too many features at once, inconsistent buttons, doesn't follow common UI conventions; "go through all editors again" | 6 | ⬜ |
+| U2 | AST editor: too many controls, `if` branches sideways while others go top/bottom, doesn't look like a tree | 1 | ⬜ |
+| U3 | Two different tree editors (lab vs. "Učenie"), different behaviour | 1 | ⬜ |
+| U4 | Creating nodes in the tree builder is slow — faster adding | 2 | ⬜ |
+| U5 | Typing derivation: Γ retyped by hand in every node; long terms make a very wide tree | 1 | ⬜ |
+| U6 | NBL proof tree only tests picking the rule, not the judgement — "tests only reading the first word" | 1 | ⬜ |
+| U7 | STLC typing in this editor is very hard to use | 2 | ⬜ |
+| U8 | Alt+I to insert is unintuitive — use Ctrl+click (like JetBrains) | 1 | ⬜ |
+| U9 | Why is "Výstup" the first option in the editor if it's for checking, not the user | 1 | ❓ |
+| U10 | Not clear what finishes a task | 2 | ⬜ |
+| U11 | Hard to orient the first time — add a usage tutorial / guide | 4 | ⬜ |
+
+## 6. Content and new features
+
+| # | Suggestion | Mentions | Status |
+|---|---|---|---|
+| F1 | Hover tooltip on bold terms: short definition or link to where it was explained (shows topic dependencies, helps students who missed a lecture) | 1 | ⬜ |
+| F2 | Clearer task descriptions | 1 | ⬜ |
+| F3 | Text sometimes reads as AI-generated | 1 | ⬜ |
+| F4 | More worked examples step by step | 1 | ⬜ |
+
+## 7. Positive
+
+- Good idea, materials and interactive editor are appreciated; learning by trying examples rather than
+  reading notes. One student plans to use it before the exam.
+- Some parts give good feedback and help learning — "once oriented, it went fine".
+- "Nothing to remove."

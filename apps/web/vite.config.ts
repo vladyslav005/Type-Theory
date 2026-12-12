@@ -5,6 +5,31 @@ import mdx from "@mdx-js/rollup";
 import remarkGfm from "remark-gfm";
 import rehypeSlug from "rehype-slug";
 import path from "node:path";
+import fs from "node:fs";
+import {createRequire} from "node:module";
+
+// MathJax from our own origin, not a CDN: a blocked or slow CDN left formulas as raw LaTeX. The full
+// bundle has every TeX extension, so nothing is autoloaded at runtime either.
+function selfHostedMathJax(): Plugin {
+  const require = createRequire(import.meta.url);
+  const fromMathJaxReact = path.dirname(require.resolve("better-react-mathjax/package.json"));
+  const root = path.join(path.dirname(require.resolve("mathjax-full/package.json", {paths: [fromMathJaxReact]})), "es5");
+  const files = ["tex-chtml-full.js", ...fs.readdirSync(path.join(root, "output/chtml/fonts/woff-v2")).map((font) => `output/chtml/fonts/woff-v2/${font}`)];
+  return {
+    name: "self-hosted-mathjax",
+    configureServer(server) {
+      server.middlewares.use("/mathjax/", (req, res, next) => {
+        const file = (req.url ?? "").split("?")[0].replace(/^\//, "");
+        if (!files.includes(file)) return next();
+        res.setHeader("Content-Type", file.endsWith(".js") ? "text/javascript" : "font/woff2");
+        fs.createReadStream(path.join(root, file)).pipe(res);
+      });
+    },
+    generateBundle() {
+      for (const file of files) this.emitFile({type: "asset", fileName: `mathjax/${file}`, source: fs.readFileSync(path.join(root, file))});
+    },
+  };
+}
 
 // The MDX plugin drops the query before matching, so it would also compile `?raw` imports
 // (the lab task catalog reads lab sources as text) — leave those to Vite's raw loader.
@@ -34,6 +59,7 @@ export default defineConfig({
     rawSafeMdx(mdx({ remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug], providerImportSource: "@mdx-js/react" })),
     react(),
     tailwindcss(),
+    selfHostedMathJax(),
   ],
   build: {
     rollupOptions: {

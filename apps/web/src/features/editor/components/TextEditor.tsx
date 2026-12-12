@@ -291,7 +291,7 @@ export const TextEditor = forwardRef<TextEditorHandle, TextEditorProps>(function
       >
         <CardHeader>
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-3 flex-nowrap overflow-x-auto min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0 flex-1">
               {!hideActions && (
                 <RunButton className="shrink-0" />
               )}

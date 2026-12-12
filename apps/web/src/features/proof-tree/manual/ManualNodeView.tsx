@@ -34,10 +34,28 @@ interface FieldProps {
 // A plain button until clicked: one Monaco editor at a time stays cheap however big the tree gets.
 function Field({value, placeholder, hint: title, width, verdict, readOnly, onChange}: FieldProps) {
   const [editing, setEditing] = useState(false);
+  // Monaco mounts asynchronously; until then a plain input takes the typing so no keystroke is lost.
+  const [ready, setReady] = useState(false);
+  const stopEditing = () => {
+    setEditing(false);
+    setReady(false);
+  };
   if (editing && !readOnly) {
     return (
-      <div className="shrink-0">
+      <div className="relative shrink-0">
+        {!ready && (
+          <input
+            autoFocus
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === "Escape") stopEditing(); }}
+            placeholder={placeholder}
+            style={{minWidth: width}}
+            className={cn("absolute inset-0 z-10 h-7 rounded border bg-background px-1.5 font-mono text-xs outline-none", verdictClass(verdict))}
+          />
+        )}
         <LabEditor
+          onReady={() => setReady(true)}
           minWidth={width}
           compact
           dense
@@ -47,8 +65,8 @@ function Field({value, placeholder, hint: title, width, verdict, readOnly, onCha
           language={JUDGEMENT_LANGUAGE_ID}
           value={value}
           onChange={onChange}
-          onSubmit={() => setEditing(false)}
-          onBlur={() => setEditing(false)}
+          onSubmit={stopEditing}
+          onBlur={stopEditing}
           placeholder={placeholder}
           className={cn("bg-background", verdictClass(verdict))}
         />

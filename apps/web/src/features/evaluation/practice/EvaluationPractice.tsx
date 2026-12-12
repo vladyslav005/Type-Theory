@@ -772,13 +772,16 @@ function EvaluationPracticeView({evaluation, typeAliases, taskId, strategyMode =
 
   return (
     <TypeAliasesContext.Provider value={typeAliases}>
-      <div className="w-full h-full flex flex-col gap-1 px-4 pb-4" {...practiceProps}>
+      {/* In a lab the box is capped to the viewport so the task term and the answer field stay in view together. */}
+      <div className={cn("w-full h-full flex flex-col gap-1 px-4 pb-4", taskId && "max-h-[75vh]")} {...practiceProps}>
         {toolbarTarget
           ? createPortal(toolbar, toolbarTarget)
           : <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">{toolbar}</div>}
 
         <div className="flex-1 min-h-0 overflow-y-auto flex flex-col pb-2 [&>*]:shrink-0">
-          {termBox(startTerm, -1)}
+          <div className={cn("sticky top-0 z-10 pb-1", taskId ? "bg-background" : "bg-card")}>
+            {termBox(startTerm, -1)}
+          </div>
           <AnimatePresence initial={false}>
             {Array.from({length: atEnd && !finished ? rows.length + 1 : rows.length}, (_, i) => (
               <motion.div

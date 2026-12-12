@@ -808,7 +808,7 @@
     "btnDownloadJson": "Stiahnuť JSON",
     "btnUploadJson": "Nahrať JSON",
     "btnPasteToEditor": "Vložiť do textového editora",
-    "lectureEditHint": "Strom v štýle prednášky, dá sa upravovať: potiahnutím z modrej bodky pod uzlom pridáte potomka, dvojklikom na popis ho premenujete a vybraný uzol či hranu môžete zmazať. Deklarácie a typy sú tu skryté — na ich úpravu prepnite na kartové zobrazenie (tlačidlo vpravo hore).",
+    "lectureEditHint": "Strom v štýle prednášky, dá sa upravovať: potiahnutím z modrej bodky pod uzlom pridáte potomka, kliknutím na uzol a potom na ceruzku (alebo dvojklikom) ho premenujete či zmeníte literál na 0/true/false a vybraný uzol či hranu môžete zmazať. Deklarácie a typy sú tu skryté — na ich úpravu prepnite na kartové zobrazenie (tlačidlo vpravo hore).",
     "lecturePreviewHint": "Náhľad upravovaného AST v podobe stromu z prednášok: iba hlavný výraz, bez deklarácií a typov. Uzly tu nemožno presúvať ani upravovať — ak chcete pokračovať v úpravách, vráťte sa do podrobného zobrazenia tlačidlom v pravom hornom rohu stromu."
   },
   "astNodes": {
@@ -905,8 +905,9 @@
     "deleteSelection": "Zmazať výber (Del)",
     "showMinimap": "Zobraziť minimapu",
     "hideMinimap": "Skryť minimapu",
-    "lectureRename": "Dvojklikom premenujete",
-    "lectureProgram": "program"
+    "lectureRename": "Kliknite na uzol a potom na ceruzku (alebo naň dvakrát kliknite) — premenujete ho alebo zmeníte literál.",
+    "lectureProgram": "program",
+    "lectureEdit": "Upraviť"
   },
   "evaluationPanel": {
     "limits": {

@@ -183,7 +183,10 @@ export class TypeInferenceEngine {
         );
       } catch (error) {
         const message = this.explainFailure(constraint, substitution, error instanceof Error ? error.message : String(error));
-        throw new TypeCheckError(message, constraint.pos);
+        // Point at the argument or subject the reason names, not the start of the whole application.
+        const reason = constraint.reason;
+        const pos = (reason?.kind === "apply" ? reason.arg.pos : reason?.kind === "expect" ? reason.subject.pos : undefined) ?? constraint.pos;
+        throw new TypeCheckError(message, pos);
       }
     }
 

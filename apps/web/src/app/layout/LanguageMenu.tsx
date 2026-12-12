@@ -1,3 +1,4 @@
+import {useState} from "react";
 import {Check, Languages} from "lucide-react";
 import {useTranslation} from "react-i18next";
 import {Button} from "@/shared/components/ui/button";
@@ -14,9 +15,12 @@ import {LANGUAGE_STORAGE_KEY, SUPPORTED_LANGUAGES} from "@/i18n";
 export function LanguageMenu({className}: {className?: string}) {
   const {t, i18n} = useTranslation();
   const active = i18n.resolvedLanguage ?? i18n.language;
+  const [open, setOpen] = useState(false);
 
+  // Switched only after the menu has closed: re-rendering the page under an open menu left it unclickable.
   const selectLanguage = (code: string) => {
-    void i18n.changeLanguage(code);
+    setOpen(false);
+    window.setTimeout(() => void i18n.changeLanguage(code), 0);
     // The language-detector cache can miss on programmatic changes — persist explicitly.
     try {
       localStorage.setItem(LANGUAGE_STORAGE_KEY, code);
@@ -26,7 +30,7 @@ export function LanguageMenu({className}: {className?: string}) {
   };
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"

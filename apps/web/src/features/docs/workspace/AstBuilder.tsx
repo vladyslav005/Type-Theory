@@ -115,6 +115,8 @@ export function AstBuilder({id, label, instructions, allowedTypes, expected: exp
     if (!expected) return;
     const result = checkAst(ast, graph, expected);
     setCheck({result, key: programKey(ast)});
+    // A loose node may sit outside the visible canvas; show them all, marked red.
+    if (result.loose > 0) astEditorRef.current?.requestFitView();
     if (onCheck) onCheck(result);
     else if (taskId) trackTask(taskId, {ok: result.correct, kind: result.correct ? undefined : result.wrong > 0 ? "wrongNode" : result.missing > 0 ? "treeIncomplete" : "looseNode"});
   };

@@ -405,11 +405,11 @@ function TermNodeView({
           <>
             <span className="text-indigo-600 dark:text-indigo-400">case </span>
             <TermView term={term.variable} selectedId={selectedId} resultId={resultId} errorId={errorId} />
-            <span className="text-indigo-600 dark:text-indigo-400"> of inl {term.inl.variable} ⇒ </span>
+            <span className="text-indigo-600 dark:text-indigo-400"> || inl {term.inl.variable} ⇒ </span>
             <Binding names={[term.inl.variable]}>
               <TermView term={term.inl.term} selectedId={selectedId} resultId={resultId} errorId={errorId} />
             </Binding>
-            <span className="text-indigo-600 dark:text-indigo-400"> | inr {term.inr.variable} ⇒ </span>
+            <span className="text-indigo-600 dark:text-indigo-400"> || inr {term.inr.variable} ⇒ </span>
             <Binding names={[term.inr.variable]}>
               <TermView term={term.inr.term} selectedId={selectedId} resultId={resultId} errorId={errorId} />
             </Binding>
@@ -423,7 +423,7 @@ function TermNodeView({
             <span className="text-violet-600 dark:text-violet-400"> of </span>
             {term.cases.map((c, i) => (
               <span key={i}>
-                {i > 0 && <span className="text-violet-600 dark:text-violet-400"> | </span>}
+                {i > 0 && <span className="text-violet-600 dark:text-violet-400"> || </span>}
                 [{c.label}={c.variable}] ⇒{" "}
                 <TermView term={c.body} selectedId={selectedId} resultId={resultId} errorId={errorId} />
               </span>

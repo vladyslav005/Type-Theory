@@ -39,7 +39,7 @@ export interface LabEditorHandle {
 
 // A small Monaco editor for lab answers that grows with its content. Ctrl+Enter submits; a compact
 // (one-line) editor also submits on Enter, like the plain input it replaces, with Shift+Enter for a new line.
-export function LabEditor({value, onChange, onSubmit, placeholder, language = "lambda", compact = false, className = "w-full max-w-xl", handleRef, autoFocus = false, suggestWhileTyping = false, detachWidgets = false, dense = false, minWidth = "100%", onBlur, markers, readOnly = false}: {
+export function LabEditor({value, onChange, onSubmit, placeholder, language = "lambda", compact = false, className = "w-full max-w-xl", handleRef, autoFocus = false, suggestWhileTyping = false, detachWidgets = false, dense = false, minWidth = "100%", onBlur, onReady, markers, readOnly = false}: {
   value: string;
   onChange: (next: string) => void;
   onSubmit?: () => void;
@@ -56,6 +56,8 @@ export function LabEditor({value, onChange, onSubmit, placeholder, language = "l
   dense?: boolean;
   minWidth?: string;
   onBlur?: () => void;
+  // Called once Monaco has mounted (and taken focus, with autoFocus).
+  onReady?: () => void;
   markers?: LabEditorMarker[];
   readOnly?: boolean;
 }) {
@@ -151,6 +153,7 @@ export function LabEditor({value, onChange, onSubmit, placeholder, language = "l
       editor.focus();
       editor.setPosition(editor.getModel()?.getFullModelRange().getEndPosition() ?? {lineNumber: 1, column: 1});
     }
+    onReady?.();
     // Not editor.addCommand: its keybindings are global, so a compact editor's Enter would swallow Enter in every other editor on the page.
     editor.onKeyDown((e) => {
       if (e.keyCode !== monaco.KeyCode.Enter || e.altKey) return;

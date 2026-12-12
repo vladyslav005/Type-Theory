@@ -762,8 +762,15 @@ export const AstEditor = forwardRef<AstEditorHandle, AstProps>(function AstEdito
     [graph, rf, snapshotHistory, validateConnection],
   );
 
+  // Typing into one node's field within a second is one undo step, not one per keystroke.
+  const lastFieldEditRef = useRef<{nodeId: string; at: number} | null>(null);
   const updateNodeTerm = useCallback((nodeId: string, patch: any) => {
+    const now = Date.now();
+    const last = lastFieldEditRef.current;
+    const continuing = last !== null && last.nodeId === nodeId && now - last.at < 1000;
+    lastFieldEditRef.current = {nodeId, at: now};
     setGraph((prevGraph) => {
+      if (!continuing) snapshotHistory(prevGraph);
       const nextNodes = prevGraph.nodes.map((n) => {
         if (n.id !== nodeId) return n;
         return {
@@ -782,7 +789,7 @@ export const AstEditor = forwardRef<AstEditorHandle, AstProps>(function AstEdito
       pendingAstRef.current = graphToAst(nextGraph);
       return nextGraph;
     });
-  }, []);
+  }, [snapshotHistory]);
 
   useEffect(() => {
     const needsPatch = graph.nodes.some((n: any) => n.data?.editable && typeof (n.data as any).onChange !== "function");

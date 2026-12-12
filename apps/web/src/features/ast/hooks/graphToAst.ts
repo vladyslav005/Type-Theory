@@ -583,8 +583,9 @@ function reconstruct(node: AstFlowNode, nodeMap: NodeMap, edges: Edge[], visitin
         then: thenNode ? reconstruct(thenNode, nodeMap, edges, visiting) as Term : defaultVar(`${node.id}-then`),
       };
       if (elifCount > 0) result.elif = elif;
-      if (raw.else !== undefined && raw.else !== null) {
-        const elseNode = firstTargetNode(byHandle, "else", nodeMap);
+      // A connected else counts even if the node was created without one (the lecture view always offers the slot).
+      const elseNode = firstTargetNode(byHandle, "else", nodeMap);
+      if (elseNode || (raw.else !== undefined && raw.else !== null)) {
         result.else = elseNode ? reconstruct(elseNode, nodeMap, edges, visiting) as Term : defaultVar(`${node.id}-else`);
       }
       visiting.delete(node.id);

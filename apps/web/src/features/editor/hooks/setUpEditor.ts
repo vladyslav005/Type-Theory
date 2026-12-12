@@ -9,9 +9,14 @@ export function editorLanguageFor(theories: {untyped: boolean; nbl: boolean; typ
   return theories.nbl || theories.typedNbl ? NBL_LANGUAGE_ID : "lambda";
 }
 
+// Every editor calls this before mounting; providers registered again on each mount piled up duplicate suggestions.
+const SET_UP = new WeakSet<object>();
+
 export function useSetUpEditor() {
 
   function setUpMonacoLanguage(monaco: any) {
+    if (SET_UP.has(monaco)) return;
+    SET_UP.add(monaco);
     for (const id of LANGUAGE_IDS) monaco.languages.register({id});
 
     const keywords: string[] = [
@@ -435,7 +440,8 @@ export function useSetUpEditor() {
               .map((keyword) => ({label: keyword, kind: monaco.languages.CompletionItemKind.Keyword, insertText: keyword, range: wordRange})),
           };
         }
-        return {suggestions: [...suggestions, ...variableSuggestions]};
+        const offered = new Set(suggestions.map((item) => item.label));
+        return {suggestions: [...suggestions, ...variableSuggestions.filter((item) => !offered.has(item.label))]};
       }
     };
     for (const id of LANGUAGE_IDS) monaco.languages.registerCompletionItemProvider(id, identifierCompletions);

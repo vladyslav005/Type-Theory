@@ -1,6 +1,7 @@
 import {useState} from "react";
 import {useTranslation} from "react-i18next";
 import {Handle, Position} from "@xyflow/react";
+import {Pencil} from "lucide-react";
 import {cn} from "@/shared/lib/utils.ts";
 import {lectureLabel, lectureSlots, TYPE_SLOTS} from "./lectureTree.ts";
 
@@ -24,8 +25,10 @@ function editableField(term: any): {key: string; value: string; parse: (text: st
   }
 }
 
+const LITERAL_CHOICES = ["0", "true", "false"];
+
 // A lecture-style node in the AST editor: the textbook label, open child slots as dots to drag from,
-// and a double-click to rename where the node has a name.
+// and a pencil (or double-click) to rename where the node has a name.
 export function LectureEditableNode({data, selected}: {data: any; selected?: boolean}) {
   const {t} = useTranslation();
   const term = data?.term;
@@ -34,15 +37,16 @@ export function LectureEditableNode({data, selected}: {data: any; selected?: boo
   const slots = lectureSlots(term).filter((slot) => !TYPE_SLOTS.has(slot));
   const isProgram = term?.kind === "Program";
 
-  const commit = () => {
-    if (field && draft !== undefined && draft.trim() !== "" && draft !== field.value) data.onChange?.({[field.key]: field.parse(draft.trim())});
+  const commit = (text = draft) => {
+    if (field && text !== undefined && text.trim() !== "" && text !== field.value) data.onChange?.({[field.key]: field.parse(text.trim())});
     setDraft(undefined);
   };
+  const editable = !!field && !!data.onChange;
 
   return (
     <div
-      onDoubleClick={field && data.onChange ? () => setDraft(field.value) : undefined}
-      title={field && data.onChange ? t("astEditor.lectureRename") : undefined}
+      onDoubleClick={editable ? () => setDraft(field!.value) : undefined}
+      title={editable ? t("astEditor.lectureRename") : undefined}
       className={cn(
         "relative rounded-md border px-1.5 font-serif italic text-xl leading-8 text-foreground whitespace-nowrap transition-colors",
         selected ? "border-sky-500 bg-sky-500/10" : "border-transparent hover:border-border",
@@ -51,19 +55,48 @@ export function LectureEditableNode({data, selected}: {data: any; selected?: boo
     >
       {!isProgram && <Handle type="target" position={Position.Top} className="!h-2 !w-2 !min-h-0 !min-w-0 !border !border-background !bg-muted-foreground/60"/>}
       {draft !== undefined ? (
-        <input
-          autoFocus
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={commit}
-          onKeyDown={(e) => {
-            e.stopPropagation();
-            if (e.key === "Enter") commit();
-            if (e.key === "Escape") setDraft(undefined);
-          }}
-          className="nodrag nopan w-24 rounded border bg-background px-1 font-mono text-sm not-italic outline-none focus:ring-1 focus:ring-ring"
-        />
+        <span className="nodrag nopan inline-flex flex-col items-center gap-1 py-1 not-italic">
+          <input
+            autoFocus
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={() => commit()}
+            onKeyDown={(e) => {
+              e.stopPropagation();
+              if (e.key === "Enter") commit();
+              if (e.key === "Escape") setDraft(undefined);
+            }}
+            className="w-24 rounded border bg-background px-1 font-mono text-sm outline-none focus:ring-1 focus:ring-ring"
+          />
+          {term?.kind === "Lit" && (
+            <span className="flex gap-1">
+              {LITERAL_CHOICES.map((choice) => (
+                <button
+                  key={choice}
+                  type="button"
+                  // mousedown would blur the input and commit the half-typed text first
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => commit(choice)}
+                  className="rounded border bg-background px-1.5 font-mono text-xs leading-5 hover:bg-muted"
+                >
+                  {choice}
+                </button>
+              ))}
+            </span>
+          )}
+        </span>
       ) : isProgram ? t("astEditor.lectureProgram") : lectureLabel(term)}
+      {editable && selected && draft === undefined && (
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); setDraft(field!.value); }}
+          title={t("astEditor.lectureEdit")}
+          aria-label={t("astEditor.lectureEdit")}
+          className="nodrag nopan absolute -right-3 -top-3 flex h-5 w-5 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-sm hover:text-foreground"
+        >
+          <Pencil className="h-3 w-3"/>
+        </button>
+      )}
       {slots.map((slot, i) => (
         <Handle
           key={slot}

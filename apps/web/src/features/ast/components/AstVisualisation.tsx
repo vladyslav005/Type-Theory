@@ -168,7 +168,7 @@ export function AstVisualisation({
       <Card className="shadow-lg hover:shadow-xl transition-shadow duration-300 h-full flex flex-col">
         <CardHeader>
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-2 flex-nowrap overflow-x-auto min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-2 min-w-0 flex-1">
               <Tabs value={activeTab} onValueChange={(v) => runBusy("ast", () => setActiveTab(v as AstTab))}>
                 <TabsList className="shrink-0">
                   <TabsTrigger value="viewer" data-tour="ast-tab-viewer">{t("astPanel.tabViewer")}</TabsTrigger>
@@ -194,7 +194,7 @@ export function AstVisualisation({
 
               {activeTab === "editor" && (
                 <TooltipProvider>
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     {!editorPreview && (
                       <>
                         <ButtonGroup data-tour="ast-palette">

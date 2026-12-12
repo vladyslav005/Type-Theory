@@ -9,31 +9,30 @@ import {MathJaxContext} from "better-react-mathjax";
 import {useHtmlLang} from "@/i18n/useHtmlLang.ts";
 
 
+// Served by the self-hosted-mathjax Vite plugin; the full bundle needs no extension loading.
+const MATHJAX_SRC = `${import.meta.env.BASE_URL}mathjax/tex-chtml-full.js`;
+const MATHJAX_CONFIG = {
+  options: {
+    enableMenu: false,
+    a11y: {
+      enableExplorer: false,
+      speech: false,
+      braille: false,
+    },
+  },
+};
+
 export function AppProviders({children}: { children: ReactNode }) {
 
   useHtmlLang();
 
   const repos = useMemo(() => (makeDependencies()), []);
 
-  const mathJaxConfig = {
-    loader: {
-      load: ['input/tex', 'output/chtml']
-    },
-    options: {
-      enableMenu: false,
-      a11y: {
-        enableExplorer: false,
-        speech: false,
-        braille: false
-      }
-    }
-  };
-
   return (
     <ReduxProvider store={store}>
       <DependencyProvider value={repos}>
         <ThemeProvider attribute="class" defaultTheme="system" storageKey="theme" enableSystem>
-          <MathJaxContext config={mathJaxConfig}>
+          <MathJaxContext version={3} src={MATHJAX_SRC} config={MATHJAX_CONFIG}>
             {children}
             <Toaster/>
           </MathJaxContext>
