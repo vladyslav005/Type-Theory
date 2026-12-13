@@ -189,7 +189,7 @@ function ProofTreeCanvasView({texTree, treeKey, stepByStep = false, exportFilena
                 contentClass="!w-full !h-full !flex !items-center !justify-center"
                 wrapperStyle={{width: '100%', height: '100%', overflow: 'hidden'}}
               >
-                <div className="flex items-center justify-center p-6">
+                <div className="flex items-center justify-center p-6 pr-20">
                   <StepBuildProvider value={{enabled: stepByStep && !walkControl, isRevealed, modeOf: walkControl?.modeOf}}>
                     <ProofTreeComponentUsingCss node={texTree} onNodeHover={onNodeHover} highlightedNodeIds={highlightedNodeIds}/>
                   </StepBuildProvider>

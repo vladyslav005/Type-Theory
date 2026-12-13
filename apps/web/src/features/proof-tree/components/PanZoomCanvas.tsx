@@ -40,7 +40,7 @@ export function PanZoomCanvas({children, className, compact = false}: {children:
               contentClass="!w-full !h-full !flex !items-center !justify-center"
               wrapperStyle={{width: "100%", height: "100%", overflow: "hidden"}}
             >
-              <div className="flex items-center justify-center p-6">{children}</div>
+              <div className="flex items-center justify-center p-6 pr-24">{children}</div>
             </TransformComponent>
           </>
         )}

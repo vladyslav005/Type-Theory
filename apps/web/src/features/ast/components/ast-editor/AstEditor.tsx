@@ -643,8 +643,11 @@ export const AstEditor = forwardRef<AstEditorHandle, AstProps>(function AstEdito
   const [fitToken, setFitToken] = useState(0);
   const requestFitView = useCallback(() => setFitToken((t) => t + 1), []);
   useFitViewOnChange(fitToken);
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => requestFitView(), [viewStyle, requestFitView]);
+  // After a view switch the nodes keep their ids and old measured sizes until they re-render, so fit a moment later.
+  useEffect(() => {
+    const timer = window.setTimeout(requestFitView, 150);
+    return () => window.clearTimeout(timer);
+  }, [viewStyle, requestFitView]);
 
 
   const [newNodeType_] = useState<string>("variable");
@@ -1376,6 +1379,11 @@ export const AstEditor = forwardRef<AstEditorHandle, AstProps>(function AstEdito
     setMenuPlacement({left, top});
   }, [showAddOnDrop, dropPopupPos]);
 
+  // Focus once placed: the menu is invisible while it is measured, and an invisible field can't take focus.
+  useEffect(() => {
+    if (menuPlacement) menuRef.current?.querySelector<HTMLElement>("input, button")?.focus();
+  }, [menuPlacement]);
+
   // A click anywhere outside the menu, or Escape, closes it.
   useEffect(() => {
     if (!showAddOnDrop) return;
@@ -1449,22 +1457,25 @@ export const AstEditor = forwardRef<AstEditorHandle, AstProps>(function AstEdito
               <>
                 {options.length > 8 && (
                   <Input
-                    autoFocus
                     value={addOnDropSearch}
                     onChange={(e) => setAddOnDropSearch(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key !== "Enter" || filtered.length === 0) return;
+                      e.preventDefault();
+                      if (wrapTarget) commitWrap(filtered[0]); else commitAddNodeOnDrop(filtered[0]);
+                    }}
                     placeholder={t("astEditor.searchNodeTypes")}
                     className="mb-1.5 h-8 text-xs"
                   />
                 )}
                 <div className="max-h-64 space-y-0.5 overflow-y-auto">
                   {filtered.length === 0 && <p className="px-2 py-1.5 text-xs text-muted-foreground">{t("astEditor.noMatchingNodeTypes")}</p>}
-                  {filtered.map((type, i) => {
+                  {filtered.map((type) => {
                     const {label, title} = describe(type);
                     return (
                       <button
                         key={type}
                         type="button"
-                        autoFocus={i === 0 && options.length <= 8}
                         onClick={() => (wrapTarget ? commitWrap(type) : commitAddNodeOnDrop(type))}
                         className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs transition-colors hover:bg-accent focus:bg-accent focus:outline-none"
                       >

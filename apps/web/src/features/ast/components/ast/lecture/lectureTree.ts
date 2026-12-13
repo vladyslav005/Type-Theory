@@ -305,6 +305,8 @@ function slotPlaceholders(graph: AstFlowGraph, visible: ReadonlySet<string>): {n
         data: {parentId: nested?.realId ?? node.id, slot: nested?.slots[slot] ?? slot, label},
         width: Math.max(28, label.length * 8 + 16),
         height: SLOT_HEIGHT,
+        // Rebuilt every render: without `measured`, React Flow drops its handle positions and can't draw the edge to it.
+        measured: {width: Math.max(28, label.length * 8 + 16), height: SLOT_HEIGHT},
         selectable: false,
         draggable: false,
         connectable: false,

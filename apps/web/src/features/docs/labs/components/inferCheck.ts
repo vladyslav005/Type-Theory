@@ -22,7 +22,7 @@ export function infer(term: string, context: string | undefined, letPolymorphism
 
 // The student's answer: `'a` is written as `a`, so any name other than a base type is a type variable.
 export function readType(text: string): Type | undefined {
-  const read = parseProgram(`x : ${text.replace(/'(?=[A-Za-z])/g, "")};`);
+  const read = parseProgram(`x : ${text.replace(/'(?=[A-Za-z])/g, "").replace(/;\s*$/, "")};`);
   return read.ok ? (read.program.globals[0] as {type?: Type} | undefined)?.type : undefined;
 }
 

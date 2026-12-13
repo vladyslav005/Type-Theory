@@ -14,7 +14,23 @@ import {GuideDialog} from "@/shared/components/GuideDialog.tsx";
 const GUIDE_STEPS = ["write", "variables", "noType", "check"];
 const mapper = new TexMapper();
 
-const showType = (type: Type) => typeToString(type).replace(/->/g, "→");
+// Without the outer parentheses typeToString puts around a whole arrow type.
+function showType(type: Type): string {
+  // Type variables renamed α, β, … in order of appearance; inference numbers them across the whole run.
+  const greek = "αβγδεζηθικλμνξοπρστυφχψω";
+  const names = new Map<string, string>();
+  const text = typeToString(type).replace(/->/g, "→").replace(/[α-ω]'*/g, (name) => {
+    if (!names.has(name)) names.set(name, greek[names.size] ?? name);
+    return names.get(name)!;
+  });
+  if (!text.startsWith("(") || !text.endsWith(")")) return text;
+  let depth = 0;
+  for (let i = 0; i < text.length - 1; i += 1) {
+    depth += text[i] === "(" ? 1 : text[i] === ")" ? -1 : 0;
+    if (depth === 0) return text;
+  }
+  return text.slice(1, -1);
+}
 
 function InferRow({id, index, source, context, letPolymorphism}: {id?: string; index: number; source: string; context?: string; letPolymorphism: boolean}) {
   const {t} = useTranslation();

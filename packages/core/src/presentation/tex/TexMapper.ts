@@ -528,6 +528,7 @@ export class TexMapper extends ProofTreeVisitor<TexTree> {
     const t = (value: string): TexSegment => ({kind: "tex", value});
     const ty = (type: Type): TexSegment[] => this.typeToTexSegments(type, aliasRegistry);
     const rec = (sub: Term): TexSegment[] => this.termToTexSegments(sub, aliasRegistry);
+    const arg = (sub: Term): TexSegment[] => (TexMapper.isAtomic(sub) ? rec(sub) : [t("("), ...rec(sub), t(")")]);
 
     switch (term.kind) {
       case "Var":
@@ -539,7 +540,7 @@ export class TexMapper extends ProofTreeVisitor<TexTree> {
           ? [t(`(\\lambda ${term.param} : `), ...ty(term.paramType), t(" . "), ...rec(term.body), t(")")]
           : [t(`(\\lambda ${term.param} . `), ...rec(term.body), t(")")];
       case "App":
-        return [t("("), ...rec(term.func), t("\\ "), ...rec(term.arg), t(")")];
+        return [t("("), ...arg(term.func), t("\\ "), ...arg(term.arg), t(")")];
       case "Inl":
         return [t("\\text{inl}\\ "), ...rec(term.term), t("\\ \\text{as}\\ "), ...ty(term.type)];
       case "Inr":
@@ -620,17 +621,17 @@ export class TexMapper extends ProofTreeVisitor<TexTree> {
       case "Nil":
         return [t("\\text{nil}["), ...ty(term.type), t("]")];
       case "Cons":
-        return [t("\\text{cons}["), ...ty(term.type), t("]\\ "), ...rec(term.head), t("\\ "), ...rec(term.tail)];
+        return [t("\\text{cons}["), ...ty(term.type), t("]\\ "), ...arg(term.head), t("\\ "), ...arg(term.tail)];
       case "IsNil":
-        return [t("\\text{isnil}["), ...ty(term.type), t("]\\ "), ...rec(term.term)];
+        return [t("\\text{isnil}["), ...ty(term.type), t("]\\ "), ...arg(term.term)];
       case "Head":
-        return [t("\\text{head}["), ...ty(term.type), t("]\\ "), ...rec(term.term)];
+        return [t("\\text{head}["), ...ty(term.type), t("]\\ "), ...arg(term.term)];
       case "Tail":
-        return [t("\\text{tail}["), ...ty(term.type), t("]\\ "), ...rec(term.term)];
+        return [t("\\text{tail}["), ...ty(term.type), t("]\\ "), ...arg(term.term)];
       case "Fold":
-        return [t("\\text{fold}["), ...ty(term.type), t("]\\ "), ...rec(term.term)];
+        return [t("\\text{fold}["), ...ty(term.type), t("]\\ "), ...arg(term.term)];
       case "Unfold":
-        return [t("\\text{unfold}["), ...ty(term.type), t("]\\ "), ...rec(term.term)];
+        return [t("\\text{unfold}["), ...ty(term.type), t("]\\ "), ...arg(term.term)];
       case "Succ":
       case "Pred":
       case "IsZero":
@@ -643,11 +644,17 @@ export class TexMapper extends ProofTreeVisitor<TexTree> {
 
   // `wrap`, when given, applies only to the term's own direct children — lets a caller mark
   // individual immediate sub-term spans (e.g. an App's func/arg) as addressable in the TeX string.
+  // Prints as one unit already (a name, a literal, or a form that brackets itself), so it needs no parentheses as an argument.
+  static isAtomic(term: Term): boolean {
+    return ["Var", "Lit", "Nil", "App", "Abs", "TypeAbs", "BinOp", "Tuple", "Record", "DummyAbstraction", "Ascribe"].includes(term.kind);
+  }
+
   static termToTex(term: Term, wrap?: (subterm: Term, tex: string) => string): string {
     const rec = (sub: Term): string => {
       const tex = this.termToTex(sub);
       return wrap ? wrap(sub, tex) : tex;
     };
+    const arg = (sub: Term): string => (TexMapper.isAtomic(sub) ? rec(sub) : `(${rec(sub)})`);
     switch (term.kind) {
       case "Var":
         return term.name
@@ -658,7 +665,7 @@ export class TexMapper extends ProofTreeVisitor<TexTree> {
           ? `(\\lambda ${term.param} : ${this.typeToTex(term.paramType)} . ${rec(term.body)})`
           : `(\\lambda ${term.param} . ${rec(term.body)})`
       case "App":
-        return `(${rec(term.func)}\\ ${rec(term.arg)})`
+        return `(${arg(term.func)}\\ ${arg(term.arg)})`
       case "Inl":
         return `\\text{inl}\\ ${rec(term.term)}\\ \\text{as}\\ ${this.typeToTex(term.type)}`
       case "Inr":
@@ -700,7 +707,7 @@ export class TexMapper extends ProofTreeVisitor<TexTree> {
       case "BinOp":
         return `(${rec(term.left)} ${BINOP_TEX_SYMBOLS[term.operator]} ${rec(term.right)})`
       case "Fix":
-        return `\\mathit{fix}\\ ${rec(term.term)}`
+        return `\\mathit{fix}\\ ${arg(term.term)}`
       case "TypeAbs":
         return `(\\Lambda ${term.typeParam} . ${rec(term.body)})`
       case "TypeApp":
@@ -708,17 +715,17 @@ export class TexMapper extends ProofTreeVisitor<TexTree> {
       case "Nil":
         return `\\text{nil}[${this.typeToTex(term.type)}]`
       case "Cons":
-        return `\\text{cons}[${this.typeToTex(term.type)}]\\ ${rec(term.head)}\\ ${rec(term.tail)}`
+        return `\\text{cons}[${this.typeToTex(term.type)}]\\ ${arg(term.head)}\\ ${arg(term.tail)}`
       case "IsNil":
-        return `\\text{isnil}[${this.typeToTex(term.type)}]\\ ${rec(term.term)}`
+        return `\\text{isnil}[${this.typeToTex(term.type)}]\\ ${arg(term.term)}`
       case "Head":
-        return `\\text{head}[${this.typeToTex(term.type)}]\\ ${rec(term.term)}`
+        return `\\text{head}[${this.typeToTex(term.type)}]\\ ${arg(term.term)}`
       case "Tail":
-        return `\\text{tail}[${this.typeToTex(term.type)}]\\ ${rec(term.term)}`
+        return `\\text{tail}[${this.typeToTex(term.type)}]\\ ${arg(term.term)}`
       case "Fold":
-        return `\\text{fold}[${this.typeToTex(term.type)}]\\ ${rec(term.term)}`
+        return `\\text{fold}[${this.typeToTex(term.type)}]\\ ${arg(term.term)}`
       case "Unfold":
-        return `\\text{unfold}[${this.typeToTex(term.type)}]\\ ${rec(term.term)}`
+        return `\\text{unfold}[${this.typeToTex(term.type)}]\\ ${arg(term.term)}`
       case "Succ":
       case "Pred":
       case "IsZero":

@@ -73,7 +73,7 @@
       "translations": {
         "sk": {
           "title": "Rekurzia a zoznamy",
-          "summary": "Rekurzia a zoznamy."
+          "summary": "Rekurzívne funkcie cez operátor fix v typovanom λ-kalkule, typ zoznamu a funkcie nad zoznamami."
         }
       }
     },
@@ -84,7 +84,7 @@
       "translations": {
         "sk": {
           "title": "Rekurzívne typy",
-          "summary": "Rekurzívne typy."
+          "summary": "Prirodzené čísla, zoznam a binárny vyhľadávací strom ako rekurzívne typy s operátormi fold a unfold."
         }
       }
     },
@@ -95,7 +95,7 @@
       "translations": {
         "sk": {
           "title": "Odvodenie typu",
-          "summary": "Odvodenie typu."
+          "summary": "Hľadanie najvšeobecnejšieho typu termov bez typových anotácií a termy, ktoré typ nemajú."
         }
       }
     },
@@ -106,7 +106,7 @@
       "translations": {
         "sk": {
           "title": "Let polymorfizmus a Systém F",
-          "summary": "Let polymorfizmus a Systém F."
+          "summary": "Najvšeobecnejší typ s let polymorfizmom a polymorfné hodnoty v Systéme F: identita, booleovské hodnoty a čísla."
         }
       }
     }

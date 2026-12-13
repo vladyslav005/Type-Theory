@@ -35,7 +35,8 @@ export function LectureEditableNode({data, selected}: {data: any; selected?: boo
   const term = data?.term;
   const field = editableField(term);
   const [draft, setDraft] = useState<string | undefined>();
-  const slots = lectureSlots(term).filter((slot) => !TYPE_SLOTS.has(slot));
+  // The viewer's "def" slot (unfolding a global name) has no place in the editor.
+  const slots = lectureSlots(term).filter((slot) => !TYPE_SLOTS.has(slot) && slot !== "def");
   const isProgram = term?.kind === "Program";
 
   const commit = (text = draft) => {

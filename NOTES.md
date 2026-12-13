@@ -112,6 +112,33 @@ Checked in scripts: every solution passes its tests through the student's check 
 
 ---
 
+## Deep test (labs 7–10 and UI)
+
+**Fixed (uncommitted)**
+- Derivation trees printed `cons`, `isnil`, `head`, `tail`, `fold`, `unfold`, `fix` without parentheses around their arguments, and an application didn't bracket its argument either — `succ (head l)` showed as `succ head l`, `cons 5 (cons 8 nil)` as `cons 5 cons 8 nil` (core `TexMapper`, both printers).
+- Rule labels on the right of derivation trees were clipped at the canvas edge — content padding added (`ProofTreeCanvas`, `PanZoomCanvas`); trees wider than the canvas still start clipped (see decisions).
+- AST add menu: the search field didn't get keyboard focus (the menu is invisible while it's measured); Enter now picks the first match.
+- AST editor: switching cards ↔ tree fitted the view to the old view's node sizes (tree ended up tiny in a corner).
+- AST tree: the dashed edge to a `+` box was never drawn (React Flow dropped its handle positions every render); the same bug also kept the automatic fit from running while a tree had `+` boxes.
+- AST tree: variable nodes showed a stray connector dot (the viewer's "unfold definition" slot).
+- InferTask: an answer with a trailing `;` was "unreadable"; the solution's type had redundant outer parentheses and odd variable names (`γ → γ` → `α → α`).
+- New labs' summaries just repeated their titles.
+
+**Needs your decision**
+- Mouse wheel over any tree canvas (derivations, solutions, AST) zooms the canvas instead of scrolling the page — students scrolling through a lab get stuck. Usual fix: Ctrl+wheel to zoom.
+- Trees wider than their canvas open at 100 % and are clipped on both sides (e.g. lab 7 2.1 solution). Option: open zoomed to fit when wider than the canvas — but that also makes the editor's big trees start small.
+- Derivation trees print `case t of inl x ⇒ … | inr y ⇒ …` (LaTeX notation), not the editor's `case t || inl x => … || inr y => …` (N1 asked for the editor's syntax everywhere).
+- Mutation testing: every wrong solution tried fails ≥1 test, but some only one (lab 8 tree, lab 10 `cplus`) — more test cases would make the feedback sharper.
+
+**Not tested in the browser**
+- After a clipboard-permission prompt my test triggered, Chrome stopped painting the tab (screenshots and clicks timed out; JavaScript kept running). The rest of the AST editor (tree view `+` boxes after the edge fix, Ctrl+click insert, lab 1 tree builder) was checked by script and code review only. If Chrome shows a pending prompt, dismiss it.
+- The production build compiles; its prerender step needs Chrome 153 installed (environment, not code).
+
+Checked in the browser: all program tasks of labs 7, 8, 10 pass with their shown solutions; lab 7 `fix`/forbidden-operator messages; lab 7 list derivation and solution tree; lab 8 fold/unfold evaluation view; lab 9 InferTask (correct, too specific, wrong, unreadable, no type, solution trees); lab 10 inference and System F tasks; main editor AST viewer with nested elseif, cards layout (no crossings), `+` on empty slots, node toolbar, "Vložiť uzol nad" with `succ`, menu flipping at the edge.
+Checked in scripts: every task of all 10 labs (ids, 21 program tasks with their tests/extensions/rules, evaluations, derivation terms, inference terms); 17 mutated solutions all rejected; viewer-printed terms parse back to the same term; translation keys and interpolation variables complete in sk/en/uk.
+
+---
+
 ## Still left
 
 **Before release**
@@ -203,4 +230,7 @@ Checked so far only in scripts (lab solutions, step replays) — click through i
 - [ ] Lab 8 — solutions pass (recursive types on only here); `predR (succR zeroR)` evaluates step by step through fold/unfold.
 - [ ] Lab 9 — `λ x . x`: `A -> A` correct, `Nat -> Nat` "not the most general", `'a -> 'a` correct; `λ x . x x` and 1.5 → "Nemá typ" correct.
 - [ ] Lab 10 — let tasks; System F tasks pass and their evaluations finish; `/activity` shows progress for the four new labs.
+- [ ] Derivation trees: lab 7 2.1 solution shows `cons[Nat] 5 (cons[Nat] 8 (…))` with parentheses; lab 4 trees with `f (succ 0)`-style arguments show their parentheses.
+- [ ] AST editor: "Vložiť uzol nad" / `+` menu — type immediately (focus in search), Enter picks the first match; switch cards ↔ tree: the tree fills the view; delete a branch in the tree view → `+ else` box with its dashed edge, click it → node added.
+- [ ] Lab 9: answer `A -> A;` accepted; solution shows `α → α`.
 
