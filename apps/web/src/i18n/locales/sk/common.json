@@ -96,6 +96,7 @@
     "downloadComplete": "Stiahnuť kompletnú príručku",
     "downloadCompleteTooltip": "Stiahnuť všetky prednášky ako jeden PDF súbor, v poradí čítania",
     "lecturesHeading": "Prednášky",
+    "labsHeading": "Cvičenia",
     "comingSoon": "Pripravuje sa",
     "referenceHeading": "Referencie",
     "rulesCardTitle": "Pravidlá",
@@ -1108,7 +1109,8 @@
       "ruleMissing": "Napíšte názov pravidla (napr. T-App alebo CT-Var).",
       "termParse": "Term sa nepodarilo prečítať: {{detail}}",
       "gammaParse": "Γ sa nepodarilo prečítať: {{detail}}",
-      "gammaMissing": "Γ chýba nejaká väzba.",
+      "gammaMissing": "V Γ chýba {{names}}.",
+      "gammaMissingLet": "V Γ chýba {{name}}. Telo let sa odvodzuje v Γ rozšírenom o schému z generalize: pridajte {{name}} : S.",
       "gammaExtra": "Γ obsahuje väzby, ktoré sem nepatria: {{names}}.",
       "gammaTypes": "Typ premennej {{names}} v Γ nie je správny.",
       "gammaInconsistent": "Γ má správne premenné a typy, ale typová premenná je pomenovaná nekonzistentne s ostatným stromom.",
@@ -1130,7 +1132,6 @@
       "factContextDiffers": "generalize musí použiť vlastný kontext letu {{expected}}, ale {{context}} = {{contents}}.",
       "generalizeType": "T = {{given}} sa líši od typu, ktorý ste napísali v predpoklade s hodnotou ({{premise}}).",
       "generalizeScheme": "Schéma {{given}} sa líši od toho, na čo Γ tela viaže {{name}} ({{bound}}). Voľné typové premenné sa musia zhodovať aj menom, premenné viazané ∀ možno premenovať.",
-      "generalizeBodyMissing": "Γ tela neviaže {{name}} (obsahuje {{contents}}), takže tento generalize nemá čo dodať.",
       "generalizeName": "generalize dostal {{given}}, ale tento let viaže {{name}}.",
       "generalizeConstraints": "C₁ musí byť množina obmedzení predpokladu s hodnotou — napíšte C_1 alebo jej rovnice."
     },
@@ -1169,7 +1170,7 @@
         },
         "notation": {
           "title": "Rýchle písanie symbolov",
-          "body": "`\\lambda` `\\forall` `\\Gamma` `\\in` `\\cup` `\\setminus` `\\emptyset` `->` sa zmenia na λ ∀ Γ ∈ ∪ ∖ ∅ →."
+          "body": "`\\lambda` `\\forall` `\\Gamma` `\\in` `\\cup` `\\setminus` `\\emptyset` `->` sa zmenia na λ ∀ Γ ∈ ∪ ∖ ∅ →, `\\alpha` `\\beta` `\\gamma` … na α β γ."
         },
         "definitions": {
           "title": "Pomenujte kontexty raz",
@@ -1390,7 +1391,7 @@
       "typing": "Hotovo, keď je strom úplný a „Skontrolovať“ ho prijme. Ak term nie je správne typovaný, zvoľte „Nie je správne typovaný“.",
       "typingEvaluate": "Hotovo, keď term aplikujete na argumenty, urobíte všetky kroky vyhodnotenia bez chyby a správne označíte koniec. Ak term nie je správne typovaný, zvoľte „Nie je správne typovaný“.",
       "program": "Hotovo, keď po „Spustiť testy“ prejdú všetky testy a každé vyhodnotenie, ktoré sa pod nimi objaví, dokončíte bez chybného kroku.",
-      "infer": "Hotovo, keď „Skontrolovať“ prijme najvšeobecnejší typ, alebo správne zvolíte „Nemá typ“."
+      "infer": "Hotovo, keď je strom s obmedzeniami úplný a „Skontrolovať“ ho prijme. Ak term typ nemá, zvoľte „Nemá typ“."
     },
     "check": "Skontrolovať",
     "tryAgain": "Ešte nie — skúste znova.",
@@ -2145,23 +2146,35 @@
       "infer": {
         "open": "Ako to funguje?",
         "title": "Odvodenie typu",
-        "intro": "Napíšte najvšeobecnejší typ termu, alebo zvoľte „Nemá typ“.",
+        "intro": "Strom stavajte zdola nahor ako pri odvodzovaní typov, ale každý sekvent nesie aj množinu obmedzení C. Výsledok uvidíte až po stlačení „Skontrolovať“.",
         "steps": {
-          "write": {
-            "title": "Napíšte typ",
-            "body": "Typ píšte ako v programe: `Nat -> Bool`, `(A -> B) -> A -> B`. Šípka sa skladá doprava, `A -> B -> C` je `A -> (B -> C)`."
+          "root": {
+            "title": "Začnite dole",
+            "body": "Spodný sekvent už obsahuje term. Doplňte Γ, typ, obmedzenia a názov pravidla, napr. `CT-AbsInf` pre `λ x . t` bez typu parametra."
           },
           "variables": {
-            "title": "Typové premenné",
-            "body": "Kde typ nie je určený, použite typovú premennú — ľubovoľné meno okrem `Nat`, `Bool`, `Unit` a `String`, napr. `A`. Na menách nezáleží: `A -> A`, `'a -> 'a` aj `α -> α` sú rovnaké."
+            "title": "Nové typové premenné",
+            "body": "Parameter bez typu dostane novú typovú premennú: `Γ, x : α`. Výsledok aplikácie tiež, napr. `β`. Na menách nezáleží — `α`, `A` aj `'a` sú v poriadku, len každá nová premenná musí mať iné meno. Grécke písmená napíšete ako `\\alpha`, `\\beta`, `\\gamma` … (zmenia sa na α, β, γ)."
+          },
+          "constraints": {
+            "title": "Obmedzenia",
+            "body": "Do poľa C napíšte množinu rovníc, napr. `{α = Nat → β}`. Sekvent zdedí obmedzenia predpokladov: `C_1 ∪ C_2 ∪ {…}`, kde `C_1` sú obmedzenia prvého predpokladu. Listy majú `∅`. Dlhú množinu si môžete pomenovať v Definíciách, napr. `C_3 = {…}`."
+          },
+          "premises": {
+            "title": "Pridajte predpoklady",
+            "body": "Tlačidlom „predpoklad“ pridáte nad sekvent ďalší sekvent. Pridajte ich toľko, koľko má použité pravidlo."
+          },
+          "variable": {
+            "title": "Premenné majú vedľajšiu podmienku",
+            "body": "`CT-Var` nemá predpoklad, ale vedľajšiu podmienku, napr. `x : α ∈ Γ_1`. Pridáte ju tlačidlom „vedľajšia podmienka“."
           },
           "noType": {
             "title": "Term nemusí mať typ",
-            "body": "Ak sa obmedzenia nedajú splniť (napr. `x x`), zvoľte „Nemá typ“."
+            "body": "Strom s obmedzeniami sa dá zostaviť vždy. Ak sa však obmedzenia nedajú zjednotiť (napr. `α = α → β` pri `x x`), term typ nemá — zvoľte „Nemá typ“."
           },
           "check": {
-            "title": "Kontrola",
-            "body": "„Skontrolovať“ prijme najvšeobecnejší typ. Ak je váš typ správny, ale príliš konkrétny (`Nat -> Nat` namiesto `A -> A`), povie vám to."
+            "title": "Skontrolujte",
+            "body": "„Skontrolovať“ označí každé pole zelenou alebo červenou a pod uzlom vypíše, čo je zle. Keď je strom správny, ukáže aj najvšeobecnejší typ. „Obnoviť“ začne odznova."
           }
         }
       },
@@ -2335,12 +2348,11 @@
     "symbols": "λ napíšte ako `\\` alebo `\\lambda` (napr. `\\x. x`), šípku → ako `->` a typ dvojice × ako `*` alebo `\\times` (napr. `<Nat * Bool>`)."
   },
   "inferLab": {
-    "placeholder": "napr. (A -> B) -> A -> B",
+    "manualHint": "Zostavte odvodzovací strom s obmedzeniami: pre každý sekvent vyplňte Γ, typ, množinu obmedzení C a názov pravidla (CT-…). Neznámy typ označte novou typovou premennou (α, β… alebo A, B…). CT-Var potrebuje aj vedľajšiu podmienku x : T ∈ Γ.",
     "noType": "Nemá typ",
     "noTypeCorrect": "Správne — term nemá typ.",
-    "correct": "Správne — to je najvšeobecnejší typ.",
-    "notMostGeneral": "Tento typ term má, ale nie je najvšeobecnejší — niektorý konkrétny typ treba nahradiť typovou premennou.",
-    "cannotRead": "Typ sa nedá prečítať — píšte napr. (A -> B) -> A -> B.",
+    "treeDone": "Strom je správny. Zjednotením jeho obmedzení dostanete najvšeobecnejší typ {{type}}.",
+    "treeNoType": "Strom je správny, ale jeho obmedzenia sa nedajú zjednotiť — čo to znamená pre typ termu?",
     "solutionType": "Najvšeobecnejší typ: {{type}}",
     "solutionNoType": "Term nemá typ: {{detail}}"
   }

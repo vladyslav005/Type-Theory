@@ -13,13 +13,16 @@ Pomôcka: typové pravidlá sú zhrnuté v [prehľade pravidiel](/docs/rules).
 
 ## Krok 1: Let polymorfizmus
 
-Nájdite najvšeobecnejší typ termov. Typové premenné píšte veľkými písmenami (`A -> A`); ak term typ
-nemá, zvoľte „Nemá typ“. Hodnota viazaná v `let` je polymorfná — v tele ju môžete použiť s rôznymi typmi.
+Zostavte odvodzovací strom s obmedzeniami ako v deviatom cvičení a nájdite najvšeobecnejší typ termov; ak
+term typ nemá, zvoľte „Nemá typ“. Hodnota viazaná v `let` je polymorfná — v tele ju môžete použiť s
+rôznymi typmi. Pravidlo `CT-Let` má medzi predpokladmi vedľajšiu podmienku
+`generalize(C_1, Γ, x : T₁) = x : S` a premenná viazaná v `let` sa v tele odvodí pravidlom `CT-VarLet`
+s podmienkou `instantiate(x : S ∈ Γ)`. Za `Γ` môžete písať priamo `Γ` — znamená kontext sekventu, ku ktorému podmienka patrí.
 
 ### Úlohy 1.1–1.2
 
 <InferTask
-  id="let"
+  id="let-tree"
   letPolymorphism
   terms={[
     "let id = λ x . x in id id",
@@ -31,7 +34,7 @@ nemá, zvoľte „Nemá typ“. Hodnota viazaná v `let` je polymorfná — v te
 
 Typový kontext je <Math>{"\\Gamma = \\{add : Nat \\to Nat \\to Nat\\}"}</Math>.
 
-<InferTask id="let-context" letPolymorphism context="add : Nat -> Nat -> Nat" terms={["let ff = λ f . λ x . f x in add ff ff"]} />
+<InferTask id="let-tree-context" letPolymorphism context="add : Nat -> Nat -> Nat" terms={["let ff = λ f . λ x . f x in add ff ff"]} />
 
 ## Krok 2: Systém F
 

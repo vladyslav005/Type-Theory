@@ -96,6 +96,7 @@
     "downloadComplete": "Download Complete Guide",
     "downloadCompleteTooltip": "Download every lecture as one PDF, in reading order",
     "lecturesHeading": "Lectures",
+    "labsHeading": "Labs",
     "comingSoon": "Coming soon",
     "referenceHeading": "Reference",
     "rulesCardTitle": "Rules",
@@ -1087,7 +1088,8 @@
       "ruleMissing": "Write the rule name (e.g. T-App or CT-Var).",
       "termParse": "Couldn't read the term: {{detail}}",
       "gammaParse": "Couldn't read Γ: {{detail}}",
-      "gammaMissing": "Γ is missing a binding.",
+      "gammaMissing": "Γ is missing {{names}}.",
+      "gammaMissingLet": "Γ is missing {{name}}. The body of a let is typed in Γ extended with the scheme from generalize: add {{name}} : S.",
       "gammaExtra": "Γ has bindings that don't belong here: {{names}}.",
       "gammaTypes": "The type of {{names}} in Γ isn't right.",
       "gammaInconsistent": "Γ has the right variables and types, but a type variable is named inconsistently with the rest of the tree.",
@@ -1109,7 +1111,6 @@
       "factContextDiffers": "generalize must use the let's own context {{expected}}, but {{context}} = {{contents}}.",
       "generalizeType": "T = {{given}} differs from the type you wrote in the value premise ({{premise}}).",
       "generalizeScheme": "The scheme {{given}} differs from what the body's Γ binds {{name}} to ({{bound}}). Free type variables must match by name; ∀-bound ones may be renamed.",
-      "generalizeBodyMissing": "The body's Γ doesn't bind {{name}} (it holds {{contents}}), so there is nothing for this generalize to feed.",
       "generalizeName": "generalize was given {{given}}, but this let binds {{name}}.",
       "generalizeConstraints": "C₁ must be the value premise's constraint set — write C_1 or its equations."
     },
@@ -1148,7 +1149,7 @@
         },
         "notation": {
           "title": "Type symbols quickly",
-          "body": "`\\lambda` `\\forall` `\\Gamma` `\\in` `\\cup` `\\setminus` `\\emptyset` `->` turn into λ ∀ Γ ∈ ∪ ∖ ∅ →."
+          "body": "`\\lambda` `\\forall` `\\Gamma` `\\in` `\\cup` `\\setminus` `\\emptyset` `->` turn into λ ∀ Γ ∈ ∪ ∖ ∅ →, and `\\alpha` `\\beta` `\\gamma` … into α β γ."
         },
         "definitions": {
           "title": "Name contexts once",
@@ -1350,7 +1351,7 @@
       "typing": "Done when the tree is complete and “Check” accepts it. If the term isn't well typed, choose “It's not well typed”.",
       "typingEvaluate": "Done when you apply the term to arguments, make every evaluation step correctly and mark the end correctly. If the term isn't well typed, choose “It's not well typed”.",
       "program": "Done when all tests pass after “Run tests” and you finish each evaluation shown below them without a wrong step.",
-      "infer": "Done when “Check” accepts the most general type, or you correctly choose “Has no type”."
+      "infer": "Done when the tree with its constraints is complete and “Check” accepts it. If the term has no type, choose “Has no type”."
     },
     "check": "Check",
     "tryAgain": "Not quite — try again.",
@@ -2088,23 +2089,35 @@
       "infer": {
         "open": "How does it work?",
         "title": "Type inference",
-        "intro": "Write the term's most general type, or choose “Has no type”.",
+        "intro": "Build the tree bottom-up as for typing derivations, but every judgement also carries a constraint set C. You see the result only after “Check”.",
         "steps": {
-          "write": {
-            "title": "Write the type",
-            "body": "Write it as in a program: `Nat -> Bool`, `(A -> B) -> A -> B`. The arrow groups to the right: `A -> B -> C` is `A -> (B -> C)`."
+          "root": {
+            "title": "Start at the bottom",
+            "body": "The bottom judgement already holds the term. Fill in Γ, the type, the constraints and the rule name, e.g. `CT-AbsInf` for `λ x . t` without a parameter type."
           },
           "variables": {
-            "title": "Type variables",
-            "body": "Where the type isn't fixed, use a type variable — any name except `Nat`, `Bool`, `Unit` and `String`, e.g. `A`. Names don't matter: `A -> A`, `'a -> 'a` and `α -> α` are the same."
+            "title": "Fresh type variables",
+            "body": "A parameter without a type gets a fresh type variable: `Γ, x : α`. So does the result of an application, e.g. `β`. Names don't matter — `α`, `A` and `'a` are all fine, as long as each fresh variable has a new name. Type Greek letters as `\\alpha`, `\\beta`, `\\gamma` … (they turn into α, β, γ)."
+          },
+          "constraints": {
+            "title": "Constraints",
+            "body": "Write a set of equations in the C field, e.g. `{α = Nat → β}`. A judgement inherits its premises' constraints: `C_1 ∪ C_2 ∪ {…}`, where `C_1` is the first premise's set. Leaves have `∅`. You can name a long set under Definitions, e.g. `C_3 = {…}`."
+          },
+          "premises": {
+            "title": "Add premises",
+            "body": "“Premise” adds a judgement above it. Add as many as the rule has."
+          },
+          "variable": {
+            "title": "Variables have a side condition",
+            "body": "`CT-Var` has no premise but a side condition, e.g. `x : α ∈ Γ_1`. Add it with “side condition”."
           },
           "noType": {
             "title": "A term may have no type",
-            "body": "If the constraints can't be satisfied (e.g. `x x`), choose “Has no type”."
+            "body": "A tree with constraints can always be built. But if the constraints can't be unified (e.g. `α = α → β` for `x x`), the term has no type — choose “Has no type”."
           },
           "check": {
             "title": "Check",
-            "body": "“Check” accepts the most general type. If your type is right but too specific (`Nat -> Nat` instead of `A -> A`), it tells you."
+            "body": "“Check” marks every field green or red and says under the node what is wrong. Once the tree is correct it also shows the most general type. “Reset” starts over."
           }
         }
       },
@@ -2278,12 +2291,11 @@
     "symbols": "Write λ as `\\` or `\\lambda` (e.g. `\\x. x`), the arrow → as `->` and the product type × as `*` or `\\times` (e.g. `<Nat * Bool>`)."
   },
   "inferLab": {
-    "placeholder": "e.g. (A -> B) -> A -> B",
+    "manualHint": "Build the derivation tree with constraints: for each judgement fill in Γ, the type, the constraint set C and the rule name (CT-…). Mark an unknown type with a fresh type variable (α, β… or A, B…). CT-Var also needs the side condition x : T ∈ Γ.",
     "noType": "Has no type",
     "noTypeCorrect": "Correct — the term has no type.",
-    "correct": "Correct — that is the most general type.",
-    "notMostGeneral": "The term has this type, but it isn't the most general one — some concrete type should be a type variable.",
-    "cannotRead": "Couldn't read the type — write e.g. (A -> B) -> A -> B.",
+    "treeDone": "The tree is correct. Unifying its constraints gives the most general type {{type}}.",
+    "treeNoType": "The tree is correct, but its constraints can't be unified — what does that mean for the term's type?",
     "solutionType": "Most general type: {{type}}",
     "solutionNoType": "The term has no type: {{detail}}"
   }

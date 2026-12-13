@@ -297,7 +297,8 @@ function checkGeneralizeLinks(
     }
     if (bodyContext) {
       const bound = bodyContext.get(expected.name);
-      if (!bound) return {code: "generalizeBodyMissing", params: {name: expected.name, contents: showContext(bodyContext)}};
+      // A body Γ without the binding is that judgement's own mistake, reported there.
+      if (!bound) return null;
       if (!sameType(bound, parsed.scheme)) {
         return {code: "generalizeScheme", params: {name: expected.name, given: typeToString(parsed.scheme), bound: typeToString(bound)}};
       }
@@ -305,6 +306,8 @@ function checkGeneralizeLinks(
   }
   return null;
 }
+
+const BARE_GAMMA = /^\s*(?:Γ|\\?Gamma)\s*$/;
 
 function checkFact(
   node: ManualNode,
@@ -328,8 +331,13 @@ function checkFact(
   try {
     context = parseContextText(parsed.context, definitions);
   } catch (error) {
-    const detail = error instanceof ManualParseError ? error.message : String(error);
-    return {fact: "invalid", messages: [{code: "factContextParse", params: {detail}}]};
+    // An undefined bare Γ is the rule's own Γ: the context of the judgement this side condition belongs to.
+    if (BARE_GAMMA.test(parsed.context) && parent.contextParsed) {
+      context = parent.context;
+    } else {
+      const detail = error instanceof ManualParseError ? error.message : String(error);
+      return {fact: "invalid", messages: [{code: "factContextParse", params: {detail}}]};
+    }
   }
   if (parsed.form !== "generalize") {
     const bound = context.get(parsed.name);
@@ -449,7 +457,12 @@ function checkJudgement(
     const ok = missing.length === 0 && extra.length === 0
       && tryMatch(ren, (scratch) => [...expected].every(([name, type]) => matchType(parsedContext.get(name)!, type, scratch)));
     result.gamma = ok ? "valid" : "invalid";
-    if (missing.length > 0) messages.push({code: "gammaMissing"});
+    const letBound = missing.find((name) => {
+      const entry = answer.gamma[name];
+      return entry?.kind === "TypeScheme" && entry.vars.length > 0;
+    });
+    if (letBound) messages.push({code: "gammaMissingLet", params: {name: letBound}});
+    else if (missing.length > 0) messages.push({code: "gammaMissing", params: {names: missing.join(", ")}});
     if (extra.length > 0) messages.push({code: "gammaExtra", params: {names: extra.join(", ")}});
     if (!ok && missing.length === 0 && extra.length === 0) {
       const trial = cloneRenaming(ren);

@@ -15,6 +15,7 @@ import {gammaRefTex, markTex} from "@/features/proof-tree/components/proof-tree-
 import {NodeFeedback} from "@/features/proof-tree/feedback/NodeFeedback.tsx";
 import {generalizeFeedback} from "@/features/proof-tree/feedback/semiFeedback.ts";
 import {valueConstraintsTex} from "@/features/proof-tree/components/proof-tree-builder/generalizeTex.ts";
+import {mathJaxLinkKey} from "@/features/proof-tree/components/proof-tree-using-css/mathJaxLink.ts";
 
 interface GeneralizeLeafProps {
   letStudentNode: StudentProofNode;
@@ -51,9 +52,7 @@ export function GeneralizeLeaf({letStudentNode, letAnswerNode, registry}: Genera
   }, [draftAsType, dispatch, letStudentNode.id]);
 
   const onClick = (e: React.MouseEvent<HTMLElement>) => {
-    const anchor = (e.target as HTMLElement).closest("a");
-    if (!anchor || anchor.getAttribute("data-mjx-href") !== "scheme" || !unlocked) return;
-    e.preventDefault();
+    if (mathJaxLinkKey(e) !== "scheme" || !unlocked) return;
     e.stopPropagation();
     setDraft(scheme ? typeToDraft(scheme) : null);
     setOpen(true);

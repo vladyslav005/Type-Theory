@@ -233,4 +233,12 @@ Checked so far only in scripts (lab solutions, step replays) — click through i
 - [ ] Derivation trees: lab 7 2.1 solution shows `cons[Nat] 5 (cons[Nat] 8 (…))` with parentheses; lab 4 trees with `f (succ 0)`-style arguments show their parentheses.
 - [ ] AST editor: "Vložiť uzol nad" / `+` menu — type immediately (focus in search), Enter picks the first match; switch cards ↔ tree: the tree fills the view; delete a branch in the tree view → `+ else` box with its dashed edge, click it → node added.
 - [ ] Lab 9: answer `A -> A;` accepted; solution shows `α → α`.
+- [ ] /docs overview lists the labs under "Cvičenia" after the lectures; open labs link to their page, unopenable ones show "Coming soon"
+- [ ] Lab 9: each term has the tree builder with a C field; build `λ f . f 3` (CT-AbsInf, CT-App with `{α = Nat → β}`, CT-Var + side condition, CT-Lit) → accepted and shows the most general type; `λ x . x x` → correct tree says the constraints can't be unified, "Nemá typ" accepted; solution shows the unsolved tree like the editor; then open a typing lab (1–6) and check a tree with `Γ_1 = {x : A}` still works.
+- [ ] Tree builder fields (labs and editor manual mode): typing `\alpha` / `\beta` turns into α / β; typing `\` offers them in the completion list.
+- [ ] Typing lab, a task that isn't a term (e.g. t₅ with two `else`): the builder opens like for any term; "Skontrolovať" marks the root's term field "Couldn't read the term: …"; "Nie je správne typovaný" is accepted.
+- [ ] Clicking Γ_n / C_n in any proof tree (lab and lecture solutions, editor tree) expands it in place and no longer opens a `/…/0` page; semi-automatic builder: clicking the type / Γ / constraint slots and a hidden premise still opens its editor.
+- [ ] Tree builder fields: α, β₁ … are colored like `'a` type variables (blue, italic); λ isn't. Semi-automatic builder: an unrevealed premise's sub-term has a dotted underline.
+- [ ] Lab 10 (let): the tasks now use the tree builder (new ids `let-tree`, `let-tree-context`); `generalize(∅, Γ, id : α → α) = id : ∀α.α → α` and `instantiate(id : ∀α. α → α ∈ Γ)` with a bare Γ are accepted; rule suggestions include CT-Let, CT-VarLet, CT-If.
+- [ ] A Γ field may start with ∅: `∅, id : ∀α. α → α` is accepted; a CT-Let body without `id` in its Γ: the body (and the nodes above it) are marked on Γ with "Γ is missing id … add id : S", while a correct generalize stays green; elsewhere a missing binding is named ("Γ is missing x.").
 

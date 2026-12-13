@@ -320,6 +320,8 @@ function parseContextOperand(text: string, definitions: Definitions, expanding: 
   if (EMPTY_SET.has(body.trim())) return new Map();
   const entries: ContextEntries = new Map();
   for (const item of splitTopLevel(body, ",")) {
+    // `∅, x : T` extends the empty context.
+    if (item.trim() !== "" && EMPTY_SET.has(item.trim())) continue;
     const ref = GAMMA_REF.exec(item);
     if (ref) {
       const key = refIndex(ref) ?? null;

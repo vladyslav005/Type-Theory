@@ -2,6 +2,7 @@ import {useCallback} from "react";
 import {MathJax} from "better-react-mathjax";
 import type {TexRegistryEntry, TexSegment} from "@vladyslav005/tt-core";
 import {useTexRefExpansion} from "@/features/proof-tree/components/proof-tree-using-css/TexRefExpansionContext.tsx";
+import {mathJaxLinkKey} from "@/features/proof-tree/components/proof-tree-using-css/mathJaxLink.ts";
 
 interface JudgementSegmentsProps {
   segments: TexSegment[];
@@ -33,12 +34,7 @@ export function JudgementSegments({segments, registry, nodeId, className}: Judge
     .join("");
 
   const onClick = useCallback((e: React.MouseEvent<HTMLElement>) => {
-    const anchor = (e.target as HTMLElement).closest("a");
-    if (!anchor) {
-      return;
-    }
-    // MathJax's CHTML output renders \href{}{} as data-mjx-href, not a real href.
-    const href = anchor.getAttribute("data-mjx-href");
+    const href = mathJaxLinkKey(e);
     if (href === null) {
       return;
     }
@@ -46,7 +42,6 @@ export function JudgementSegments({segments, registry, nodeId, className}: Judge
     if (!Number.isInteger(index) || segments[index]?.kind !== "ref") {
       return;
     }
-    e.preventDefault();
     e.stopPropagation();
     toggle(`${nodeId}:${index}`);
   }, [segments, nodeId, toggle]);

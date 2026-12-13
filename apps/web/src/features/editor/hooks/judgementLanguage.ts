@@ -1,4 +1,5 @@
 // Γ, typing judgements, constraint sets and the manual builder's definitions (Γ_1 = {x : 'A}, C_2 = {…}).
+import {GREEK} from "@/features/proof-tree/manual/notation.ts";
 export const JUDGEMENT_LANGUAGE_ID = "tt-judgement";
 
 const BASE_TYPES = ["Nat", "Bool", "Unit", "String"];
@@ -30,6 +31,7 @@ const SYMBOLS: [string, string, string][] = [
   ["\\lambda", "λ", "Lambda"],
   ["\\to", "→", "Arrow"],
   ["\\times", "×", "Product (tuple type)"],
+  ...GREEK.map(([name, letter]): [string, string, string] => [`\\${name}`, letter, "Type variable"]),
 ];
 
 export function setUpJudgementLanguage(monaco: any, lambda: {keywords: string[]; tokenizer: {root: unknown[]}}): void {
@@ -41,6 +43,8 @@ export function setUpJudgementLanguage(monaco: any, lambda: {keywords: string[];
         [/\b(instantiate|generali[sz]e)\b/, "keyword"],
         [/(Γ|C)(_\{?\d+\}?|[₀-₉]+)?(?![\w'])/, "contextName"],
         [/'[A-Za-z]\w*/, "typeVar"],
+        // Greek type variables (α, β₁, γ'), but not λ.
+        [/[α-κμ-ω][\w₀-₉']*/, "typeVar"],
         [/[∅∪∖∈⊢∣|−]/, "setOp"],
         [/-(?!>)/, "setOp"],
         [/[{}]/, "lb"],

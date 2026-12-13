@@ -149,11 +149,11 @@
    premise's span inside its parent's rendered term (ConclusionBuilder.tsx),
    styled distinctly from the type/context "?" slots so it reads as "click
    to reveal" rather than "click to fill in". */
-mjx-container a[data-mjx-href^="premise:"] {
+mjx-container a[href^="premise:"] {
     text-decoration: underline dotted;
     text-underline-offset: 3px;
 }
 
-mjx-container a[data-mjx-href^="premise:"]:hover {
+mjx-container a[href^="premise:"]:hover {
     color: hsl(var(--primary));
 }

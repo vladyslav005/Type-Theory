@@ -20,6 +20,7 @@ import {type DraftType, draftToType, TypeSlotPicker, typeToDraft} from "@/featur
 import {buildTypeSuggestions} from "@/features/proof-tree/components/proof-tree-builder/typeSuggestions.ts";
 import {useTexRefExpansion} from "@/features/proof-tree/components/proof-tree-using-css/TexRefExpansionContext.tsx";
 import {Tip} from "@/shared/components/Tip.tsx";
+import {mathJaxLinkKey} from "@/features/proof-tree/components/proof-tree-using-css/mathJaxLink.ts";
 
 interface ConclusionBuilderProps {
   studentNode: StudentProofNode;
@@ -153,10 +154,7 @@ export function ConclusionBuilder({studentNode, answerNode, parentGamma, registr
   }, [studentNode.writtenConstraints]);
 
   const onJudgementClick = useCallback((e: React.MouseEvent<HTMLElement>) => {
-    const anchor = (e.target as HTMLElement).closest("a");
-    if (!anchor) return;
-    // MathJax's CHTML output renders \href{}{} as data-mjx-href, not a real href.
-    const key = anchor.getAttribute("data-mjx-href");
+    const key = mathJaxLinkKey(e);
     if (key === null) return;
 
     if (key === "gamma") {

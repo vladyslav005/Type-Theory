@@ -10,7 +10,7 @@ import {ManualNodeView} from "@/features/proof-tree/manual/ManualNodeView.tsx";
 import {ManualActionsContext, type ManualActions} from "@/features/proof-tree/manual/manualActions.ts";
 import {checkManualTree, manualNodeRules, type ManualResults} from "@/features/proof-tree/manual/manualCheck.ts";
 import {contextToText, countManualNodes, createManualNode, createManualPremise, findManualNode, removeManualNode, type ManualNode} from "@/shared/ui-state/manualProof.ts";
-import {definitionName, parseDefinitions, termKey} from "@/shared/lib/manualParse.ts";
+import {definitionName, parseDefinitions, setBareTypeVariables, termKey} from "@/shared/lib/manualParse.ts";
 import {JUDGEMENT_LANGUAGE_ID, setJudgementNames} from "@/features/editor/hooks/judgementLanguage.ts";
 import {failingDefinitions} from "@/features/proof-tree/manual/definitionUses.ts";
 import {EvaluationPractice} from "@/features/evaluation/practice/EvaluationPractice.tsx";
@@ -111,7 +111,11 @@ function DerivationRow({id, index, source, context, calculus, listed, askType}: 
   const [work, setWork] = useSavedState<ManualWork>(taskId && `${taskId}#manual`, initialWork);
   const [results, setResults] = useState<ManualResults>({});
   const [verdict, setVerdict] = useTrackedVerdict<Verdict>(taskId);
-  const definitions = useMemo(() => parseDefinitions(work.definitions), [work.definitions]);
+  // The flag is global and lab 9's builder turns it on.
+  const definitions = useMemo(() => {
+    setBareTypeVariables(false);
+    return parseDefinitions(work.definitions);
+  }, [work.definitions]);
   const failing = failingDefinitions(work.definitions, work.tree, results);
   const definitionMarkers = [
     ...definitions.errors.map((e) => ({line: e.line, severity: "error" as const, message: e.message})),
@@ -119,10 +123,13 @@ function DerivationRow({id, index, source, context, calculus, listed, askType}: 
   ];
   // Completions are shared by every judgement editor, so a focused lab task offers its own names.
   // Only what this lab's typed NBL / STLC uses: its base types and the term's own type variables.
-  const offerNames = () => setJudgementNames([
-    ...[...definitions.definitions.contexts.keys()].map((k) => definitionName("Γ", k)),
-    ...(answer ? termKey(answer.term).match(/[A-Za-z_]\w*/g) ?? [] : []),
-  ], {baseTypes: ["Nat", "Bool"], schemes: false});
+  const offerNames = () => {
+    setBareTypeVariables(false);
+    setJudgementNames([
+      ...[...definitions.definitions.contexts.keys()].map((k) => definitionName("Γ", k)),
+      ...(answer ? termKey(answer.term).match(/[A-Za-z_]\w*/g) ?? [] : []),
+    ], {baseTypes: ["Nat", "Bool"], schemes: false});
+  };
 
   const changed = useCallback((nodeId?: string) => {
     setVerdict(undefined);
@@ -164,6 +171,11 @@ function DerivationRow({id, index, source, context, calculus, listed, askType}: 
   }), [setWork, changed, calculus]);
 
   const check = () => {
+    // Not a term: the root's term field gets the same message the builder gives for any unreadable term.
+    if (invalid) {
+      setResults({[work.tree.id]: {term: "invalid", messages: [{code: "termParse", params: {detail: invalid}}]}});
+      return setVerdict({ok: false, kind: "wrongNode", text: t("typingLab.manualWrong", {count: 1})});
+    }
     if (!answer) return;
     const checked = checkManualTree(work.tree, answer, false, definitions.definitions);
     setResults(checked);
@@ -205,57 +217,48 @@ function DerivationRow({id, index, source, context, calculus, listed, askType}: 
   return (
     <Row taskId={taskId} index={index} source={listed ? source : undefined} solution={solution}>
       <SolveArea taskId={taskId} done={t("labWidgets.doneWhen.typing")}>
-        {invalid ? (
+        <FullscreenArea title={listed ? source : undefined}>
+          {({full, button}) => (
           <>
-            <p className="text-xs text-destructive">{t("labWidgets.cannotRead", {detail: invalid})}</p>
-            <TaskActions>
-              <Button size="sm" variant="outline" onClick={claimIllTyped}>{t("typingLab.notWellTyped")}</Button>
-            </TaskActions>
-          </>
-        ) : (
-          <FullscreenArea title={listed ? source : undefined}>
-            {({full, button}) => (
-            <>
-            <div className="flex shrink-0 items-start gap-2">
-              <p className="flex-1 text-xs text-muted-foreground">{t("typingLab.manualHint")}</p>
-              {button}
+          <div className="flex shrink-0 items-start gap-2">
+            <p className="flex-1 text-xs text-muted-foreground">{t("typingLab.manualHint")}</p>
+            {button}
+          </div>
+          {context && (
+            <div className="shrink-0 space-y-1">
+              <p className="text-xs text-muted-foreground">{t("manualBuilder.definitions")}</p>
+              <LabEditor
+                language={JUDGEMENT_LANGUAGE_ID}
+                suggestWhileTyping
+                value={work.definitions}
+                onChange={(next) => { setWork((current) => ({...current, definitions: next})); changed(); }}
+                markers={definitionMarkers}
+                className="w-full bg-background"
+              />
+              {definitions.errors.map((error, i) => (
+                <p key={i} className="text-[11px] text-destructive">{t("manualBuilder.definitionError", {line: error.line, message: error.message})}</p>
+              ))}
+              {failing.map((f) => (
+                <p key={`fail-${f.line}`} className="text-[11px] text-amber-700 dark:text-amber-400">{t("manualBuilder.definitionAllUsesWrong", {line: f.line, name: f.name})}</p>
+              ))}
             </div>
-            {context && (
-              <div className="shrink-0 space-y-1">
-                <p className="text-xs text-muted-foreground">{t("manualBuilder.definitions")}</p>
-                <LabEditor
-                  language={JUDGEMENT_LANGUAGE_ID}
-                  suggestWhileTyping
-                  value={work.definitions}
-                  onChange={(next) => { setWork((current) => ({...current, definitions: next})); changed(); }}
-                  markers={definitionMarkers}
-                  className="w-full bg-background"
-                />
-                {definitions.errors.map((error, i) => (
-                  <p key={i} className="text-[11px] text-destructive">{t("manualBuilder.definitionError", {line: error.line, message: error.message})}</p>
-                ))}
-                {failing.map((f) => (
-                  <p key={`fail-${f.line}`} className="text-[11px] text-amber-700 dark:text-amber-400">{t("manualBuilder.definitionAllUsesWrong", {line: f.line, name: f.name})}</p>
-                ))}
-              </div>
-            )}
-            <ManualActionsContext.Provider value={actions}>
-              <div className="contents" onFocusCapture={offerNames}>
-              <PanZoomCanvas className={full ? "min-h-0 flex-1" : "h-96"} compact>
-                <ManualNodeView node={work.tree} results={results} usesConstraints={false}/>
-              </PanZoomCanvas>
-              </div>
-            </ManualActionsContext.Provider>
-            <TaskActions guide={<GuideDialog i18nPrefix="labGuides.typing" steps={TYPING_GUIDE}/>}>
-              <Button size="sm" variant="outline" onClick={claimIllTyped}>{t("typingLab.notWellTyped")}</Button>
-              <ConfirmButton size="sm" variant="ghost" onConfirm={reset}>{t("lectureWidgets.reset")}</ConfirmButton>
-              <Button size="sm" onClick={check}>{t("labWidgets.check")}</Button>
-            </TaskActions>
-            {full && <Feedback verdict={verdict}/>}
-            </>
-            )}
-          </FullscreenArea>
-        )}
+          )}
+          <ManualActionsContext.Provider value={actions}>
+            <div className="contents" onFocusCapture={offerNames}>
+            <PanZoomCanvas className={full ? "min-h-0 flex-1" : "h-96"} compact>
+              <ManualNodeView node={work.tree} results={results} usesConstraints={false}/>
+            </PanZoomCanvas>
+            </div>
+          </ManualActionsContext.Provider>
+          <TaskActions guide={<GuideDialog i18nPrefix="labGuides.typing" steps={TYPING_GUIDE}/>}>
+            <Button size="sm" variant="outline" onClick={claimIllTyped}>{t("typingLab.notWellTyped")}</Button>
+            <ConfirmButton size="sm" variant="ghost" onConfirm={reset}>{t("lectureWidgets.reset")}</ConfirmButton>
+            <Button size="sm" onClick={check}>{t("labWidgets.check")}</Button>
+          </TaskActions>
+          {full && <Feedback verdict={verdict}/>}
+          </>
+          )}
+        </FullscreenArea>
       </SolveArea>
       <Feedback verdict={verdict}/>
     </Row>
